@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fx991-pwa-v1.2.3";
+const CACHE_VERSION = "fx991-pwa-v1.2.7";
 const ASSETS = [
   "./",
   "./index.html",

@@ -271,6 +271,18 @@
       min-height: 1.25em;
     }
 
+    .math-inv-trig {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .math-inv-trig .math-sup {
+      font-size: 0.62em;
+      transform: translateY(-0.55em);
+      margin: 0 1px 0 0;
+    }
+
     .math-abs {
       display: inline-flex;
       align-items: center;
@@ -428,6 +440,28 @@
 
     .lcd-result.preview {
       color: #5e6570;
+    }
+
+    .math-cinf {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 0.72;
+      vertical-align: middle;
+    }
+
+    .math-cinf-tilde {
+      font-size: 0.72em;
+      font-weight: 500;
+      transform: translateY(0.16em);
+      line-height: 0.7;
+    }
+
+    .math-cinf-sym {
+      font-size: 1.05em;
+      font-weight: 500;
+      line-height: 0.85;
     }
 
     /* Quick toolbar row right beneath screen */
@@ -1249,6 +1283,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.7</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -1515,9 +1550,11 @@
         "sin",
         "cos",
         "tan",
+        "cot",
         "asin",
         "acos",
         "atan",
+        "acot",
         "sinh",
         "cosh",
         "tanh",
@@ -1585,6 +1622,28 @@
         return Math.abs(v) < 1e-12 ? 0 : v;
       }
 
+      class ComplexInfinityError extends Error {
+        constructor() {
+          super("ComplexInfinity");
+        }
+      }
+
+      const COMPLEX_INF_MARKER = "__COMPLEX_INF__";
+
+      function makeComplexInfEl() {
+        const wrap = document.createElement("span");
+        wrap.className = "math-cinf";
+        wrap.setAttribute("aria-label", "複雜無限大");
+        const tilde = document.createElement("span");
+        tilde.className = "math-cinf-tilde";
+        tilde.textContent = "∼";
+        const sym = document.createElement("span");
+        sym.className = "math-cinf-sym";
+        sym.textContent = "∞";
+        wrap.append(tilde, sym);
+        return wrap;
+      }
+
       function gcd(a, b) {
         let x = Math.abs(Math.round(a));
         let y = Math.abs(Math.round(b));
@@ -1610,6 +1669,7 @@
           .replace(/sin⁻¹/gi, "asin")
           .replace(/cos⁻¹/gi, "acos")
           .replace(/tan⁻¹/gi, "atan")
+          .replace(/cot⁻¹/gi, "acot")
           .replace(/×10\^/g, "*10^")
           .replace(/E(?=[+-]?\d)/g, "e_sci");
 
@@ -1759,7 +1819,10 @@
             const right = parseUnary();
             if (op === "*") left *= right;
             else if (op === "/") {
-              if (right === 0) throw new Error("Math Error");
+              if (right === 0) {
+                if (left === 0) throw new Error("Math Error");
+                throw new ComplexInfinityError();
+              }
               left /= right;
             } else if (op === "P") left = nPr(left, right);
             else if (op === "C") left = nCr(left, right);
@@ -1805,8 +1868,13 @@
               return normalizeTrigZero(Math.cos(toRad(a, mode)));
             case "tan": {
               const c = Math.cos(toRad(a, mode));
-              if (Math.abs(c) < 1e-12) throw new Error("Math Error");
+              if (Math.abs(c) < 1e-12) throw new ComplexInfinityError();
               return normalizeTrigZero(Math.sin(toRad(a, mode)) / c);
+            }
+            case "cot": {
+              const s = Math.sin(toRad(a, mode));
+              if (Math.abs(s) < 1e-12) throw new ComplexInfinityError();
+              return normalizeTrigZero(Math.cos(toRad(a, mode)) / s);
             }
             case "asin":
               if (a < -1 || a > 1) throw new Error("Math Error");
@@ -1816,6 +1884,8 @@
               return fromRad(Math.acos(a), mode);
             case "atan":
               return fromRad(Math.atan(a), mode);
+            case "acot":
+              return fromRad(Math.PI / 2 - Math.atan(a), mode);
             case "sinh":
               return Math.sinh(a);
             case "cosh":
@@ -1938,7 +2008,7 @@
 
         const result = parseExpr();
         if (pos < tokens.length) throw new Error("Syntax Error");
-        if (!Number.isFinite(result)) throw new Error("Math Error");
+        if (Number.isNaN(result)) throw new Error("Math Error");
         return result;
       }
 
@@ -1973,6 +2043,9 @@
       }
 
       function formatNumber(n) {
+        if (n === COMPLEX_INF_MARKER) return "∞̃";
+        if (n === Infinity) return "∞";
+        if (n === -Infinity) return "−∞";
         if (!Number.isFinite(n)) return "Math Error";
         const clean = Math.abs(n) < 1e-12 ? 0 : n;
         if (state.dispMode === "FIX") return clean.toFixed(state.fixDigits);
@@ -2356,6 +2429,40 @@
             continue;
           }
 
+          // Inverse trig display: asin(/acos(/atan(/acot( -> Sin⁻¹(/Cos⁻¹(/Tan⁻¹(/Cot⁻¹(
+          let invTrig = null;
+          if (expr.startsWith("asin(", i) && i + 5 <= end) invTrig = "Sin";
+          else if (expr.startsWith("acos(", i) && i + 5 <= end) invTrig = "Cos";
+          else if (expr.startsWith("atan(", i) && i + 5 <= end) invTrig = "Tan";
+          else if (expr.startsWith("acot(", i) && i + 5 <= end) invTrig = "Cot";
+
+          if (invTrig) {
+            const wrap = document.createElement("span");
+            wrap.className = "math-inv-trig expr-ch";
+            wrap.dataset.pos = String(i);
+            wrap.dataset.len = "5";
+            wrap.appendChild(document.createTextNode(invTrig));
+            const sup = document.createElement("span");
+            sup.className = "math-sup";
+            sup.textContent = "-1";
+            wrap.appendChild(sup);
+            wrap.appendChild(document.createTextNode("("));
+            frag.appendChild(wrap);
+            i += 5;
+            continue;
+          }
+
+          if (expr.startsWith("cot(", i) && i + 4 <= end) {
+            const wrap = document.createElement("span");
+            wrap.className = "math-inv-trig expr-ch";
+            wrap.dataset.pos = String(i);
+            wrap.dataset.len = "4";
+            wrap.textContent = "Cot(";
+            frag.appendChild(wrap);
+            i += 4;
+            continue;
+          }
+
           // Square root, cube root, absolute value templates
           let matchedFn = null;
           if (expr.startsWith("sqrt(", i) && i + 5 <= end) matchedFn = { name: "sqrt", len: 5 };
@@ -2511,9 +2618,14 @@
         } else {
           lcdResultEl.classList.remove("error");
           lcdResultEl.classList.toggle("preview", isPreview);
-          lcdResultEl.textContent = state.lastResultValid
-            ? formatDisplayValue(state.lastResult)
-            : "";
+          if (!state.lastResultValid) {
+            lcdResultEl.textContent = "";
+          } else if (state.lastResult === COMPLEX_INF_MARKER) {
+            lcdResultEl.textContent = "";
+            lcdResultEl.appendChild(makeComplexInfEl());
+          } else {
+            lcdResultEl.textContent = formatDisplayValue(state.lastResult);
+          }
           lcdFmtHintEl.textContent = state.displayAsFrac
             ? "FRAC"
             : isPreview
@@ -2542,14 +2654,21 @@
         }
         try {
           const val = evaluateExpression(autoCloseParens(raw));
-          if (Number.isFinite(val)) {
+          if (Number.isFinite(val) || val === Infinity || val === -Infinity) {
             state.lastResult = val;
             state.lastResultValid = true;
             isPreview = true;
             hasError = false;
             return;
           }
-        } catch {
+        } catch (err) {
+          if (err instanceof ComplexInfinityError) {
+            state.lastResult = COMPLEX_INF_MARKER;
+            state.lastResultValid = true;
+            isPreview = true;
+            hasError = false;
+            return;
+          }
           // Incomplete expression while typing — stay quiet instead of flashing error
         }
         isPreview = true;
@@ -2592,10 +2711,12 @@
         "asin(",
         "acos(",
         "atan(",
+        "acot(",
         "sinh(",
         "sin(",
         "cos(",
         "tan(",
+        "cot(",
         "log(",
         "ln(",
         "gcd(",
@@ -2707,6 +2828,26 @@
           saveState();
           renderLCD();
         } catch (err) {
+          if (err instanceof ComplexInfinityError) {
+            state.lastResult = COMPLEX_INF_MARKER;
+            state.lastResultValid = true;
+            state.displayAsFrac = false;
+            hasError = false;
+            isPreview = false;
+            justEvaluated = true;
+            state.history.unshift({
+              expr: state.expr,
+              val: COMPLEX_INF_MARKER,
+              formatted: "∞̃",
+              angle: state.angleMode,
+              ts: Date.now(),
+            });
+            if (state.history.length > 60) state.history.length = 60;
+            histIndex = -1;
+            saveState();
+            renderLCD();
+            return;
+          }
           hasError = true;
           isPreview = false;
           lcdResultEl.textContent = err.message || "Syntax Error";
@@ -2847,8 +2988,8 @@
             }
           },
         },
-        { s: "i", a: "Cot", l: "ENG", run: (m) => insertText(m.s ? "×10^" : "×10^") },
-        { s: "%", a: "Cot⁻¹", l: "(", run: (m) => insertText(m.s ? "%" : "(", true) },
+        { s: "i", a: "Cot", l: "ENG", run: (m) => (m.a ? insertText("cot(", true) : insertText("×10^")) },
+        { s: "%", a: "Cot⁻¹", l: "(", run: (m) => (m.a ? insertText("acot(", true) : insertText(m.s ? "%" : "(", true)) },
         { s: ",", a: "x", l: ")", run: (m) => insertText(m.a ? "X" : m.s ? "," : ")") },
         { s: "■→■", sHtml: '<span class="lbl-sd"><span class="lbl-box"></span>⇄<span class="lbl-box"></span></span>', a: "y", l: "S⇔D", run: (m) => (m.a ? insertText("Y") : toggleSD()) },
         {
@@ -2998,8 +3139,9 @@
             return Number(el.dataset.pos);
           }
           const pos = Number(el.dataset.pos);
+          const len = Number(el.dataset.len || 1);
           const r = el.getBoundingClientRect();
-          return px < r.left + r.width / 2 ? pos : pos + 1;
+          return px < r.left + r.width / 2 ? pos : pos + len;
         };
 
         let newPos;
