@@ -1,0 +1,3794 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="fx-991" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#e5e5e5" />
+  <meta name="description" content="可完全離線運作的工程／科學計算機 PWA（Casio fx-991 配置）" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <title>fx-991 科學計算機</title>
+  <style>
+    :root {
+      --bg-outer: #d4d6da;
+      --chassis: #e5e5e5;
+      --screen-bg: #ffffff;
+      --screen-border: #d0d2d6;
+      --screen-ink: #1e232a;
+      --screen-cursor: #3b7be0;
+      --shift: #f26b36;
+      --shift-label: #b84220;
+      --alpha: #2c62c7;
+      --alpha-label: #2358bd;
+      --magenta-top: #da4166;
+      --magenta-bot: #c63357;
+      --magenta-edge: #9b2240;
+      --op-top: #707276;
+      --op-bot: #5f6165;
+      --op-edge: #46484b;
+      --key-bg: #f8f6f3;
+      --key-bot: #efedea;
+      --key-edge: #c0beba;
+      --ink-dark: #25272b;
+      --ink-muted: #9aa0a6;
+      --panel-bg: #f6f7f9;
+      --panel-border: #cfd5de;
+      --shadow-key: rgba(0, 0, 0, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--chassis);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+        Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink-dark);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (min-width: 500px) {
+      html,
+      body {
+        background: var(--bg-outer);
+      }
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      position: fixed;
+      inset: 0;
+    }
+
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      border: 0;
+      padding: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--alpha);
+      outline-offset: 1px;
+    }
+
+    .calc-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--chassis);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+      padding:
+        max(6px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 499px) {
+      .calc-shell {
+        max-width: none;
+        box-shadow: none;
+      }
+    }
+
+    /* Top monochrome status strip */
+    .status-strip {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1px 4px 2px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      min-height: 16px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .flag {
+      opacity: 0.42;
+      color: #6b7280;
+      transition: color 0.1s ease, opacity 0.1s ease;
+    }
+
+    .flag.active {
+      opacity: 1;
+      color: #202328;
+    }
+
+    .flag-s.active {
+      color: var(--shift-label);
+    }
+
+    .flag-a.active {
+      color: var(--alpha-label);
+    }
+
+    .status-right {
+      font-size: 9.5px;
+      color: #6b7280;
+    }
+
+    /* Large crisp white display */
+    .screen {
+      flex: 1 1 180px;
+      position: relative;
+      background: var(--screen-bg);
+      border: 1px solid var(--screen-border);
+      border-radius: 10px;
+      padding: 10px 12px 10px;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    .screen-menu-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      color: #7a8088;
+    }
+
+    .screen-menu-btn:active {
+      background: #f0f2f5;
+    }
+
+    .lcd-expr {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 22px;
+      line-height: 1.5;
+      min-height: 62px;
+      padding: 6px 26px 4px 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: pre;
+      display: flex;
+      align-items: center;
+      color: var(--screen-ink);
+      scrollbar-width: none;
+    }
+
+    .lcd-expr::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Natural Textbook Display (MathIO) templates */
+    .math-rad {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 1px;
+      position: relative;
+    }
+
+    .math-rad-idx {
+      font-size: 0.52em;
+      font-weight: 700;
+      line-height: 1;
+      align-self: flex-start;
+      margin-top: 0.08em;
+      margin-right: -0.32em;
+      position: relative;
+      z-index: 1;
+    }
+
+    .math-rad-svg {
+      width: 0.62em;
+      min-width: 11px;
+      height: auto;
+      align-self: stretch;
+      flex: 0 0 auto;
+      overflow: visible;
+      margin-right: -1px;
+    }
+
+    .math-rad-body {
+      display: inline-flex;
+      align-items: center;
+      border-top: 2px solid currentColor;
+      padding: 2px 3px 1px 2px;
+      min-height: 1.25em;
+    }
+
+    .math-abs {
+      display: inline-flex;
+      align-items: center;
+      border-left: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      padding: 0 4px;
+      margin: 0 2px;
+      min-height: 1.2em;
+    }
+
+    .math-sup {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.66em;
+      line-height: 1;
+      vertical-align: super;
+      transform: translateY(-0.48em);
+      margin-left: 1px;
+      margin-right: 1px;
+    }
+
+    .math-box {
+      display: inline-block;
+      width: 0.56em;
+      height: 0.88em;
+      border: 1.8px solid #525860;
+      border-radius: 1.5px;
+      margin: 0 1px;
+      vertical-align: middle;
+      background: rgba(82, 88, 96, 0.04);
+    }
+
+    .math-box-sup {
+      width: 0.62em;
+      height: 0.92em;
+      border-width: 1.5px;
+    }
+
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+
+    .math-frac-num,
+    .math-frac-den {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0.85em;
+      padding: 1px 4px;
+      font-size: 0.84em;
+    }
+
+    .math-pow {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+    }
+
+    .math-sub {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.6em;
+      line-height: 1;
+      transform: translateY(0.45em);
+      margin: 0 2px 0 1px;
+    }
+
+    .math-box-sub {
+      width: 0.56em;
+      height: 0.84em;
+      border-width: 1.5px;
+    }
+
+    .math-rad-idx-box {
+      align-self: flex-start;
+      margin-top: -0.05em;
+      margin-right: -0.25em;
+      position: relative;
+      z-index: 1;
+      font-size: 0.58em;
+      display: inline-flex;
+      align-items: center;
+    }
+    .math-frac-bar {
+      width: 100%;
+      height: 2px;
+      background: currentColor;
+      border-radius: 1px;
+      margin: 1.5px 0;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.15em;
+      background: var(--screen-cursor);
+      margin: 0 1px;
+      border-radius: 1px;
+      animation: blink 1s steps(1) infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      0%,
+      49% {
+        opacity: 1;
+      }
+      50%,
+      100% {
+        opacity: 0;
+      }
+    }
+
+    .lcd-result-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 38px;
+    }
+
+    .lcd-fmt-hint {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #7c828b;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .lcd-result {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 32px;
+      font-weight: 500;
+      line-height: 1.1;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1 1 auto;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: #16181c;
+    }
+
+    .lcd-result.error {
+      font-size: 19px;
+      color: #c22e4f;
+    }
+
+    .lcd-result.preview {
+      color: #5e6570;
+    }
+
+    /* Quick toolbar row right beneath screen */
+    .toolbar-row {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 0.9fr 1.35fr 0.85fr 0.85fr 0.85fr 0.78fr 0.85fr 0.88fr;
+      gap: 5px;
+      padding: 2px 1px;
+      align-items: center;
+    }
+
+    .tb-btn {
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fafafa, #ececec);
+      border: 1px solid #d1d3d6;
+      box-shadow: 0 1px 0 #c1c4c8, 0 2px 3px rgba(0, 0, 0, 0.08);
+      font-size: 11px;
+      font-weight: 700;
+      color: #2f3338;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .tb-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .tb-btn.tb-primary {
+      background: linear-gradient(180deg, #3c7be0, #2561c4);
+      border-color: #1e50a6;
+      color: #ffffff;
+      box-shadow: 0 1px 0 #19448e, 0 2px 4px rgba(37, 97, 196, 0.28);
+      letter-spacing: 0.03em;
+      gap: 3px;
+    }
+
+    .tb-btn.tb-deg,
+    .tb-btn.tb-frac {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: #25272b;
+    }
+
+    /* Upper cluster: 2 rows on left & right, tall oval D-pad spanning both rows in center */
+    .top-cluster {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.85fr 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 3px 5px;
+      align-items: stretch;
+      min-height: 0;
+      padding-top: 2px;
+    }
+
+    .tc-dpad-slot {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 2px 0;
+    }
+
+    .dpad {
+      position: relative;
+      width: 100%;
+      max-width: 120px;
+      height: 76px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f9f9f9, #e7e8ea 65%, #dcdde0);
+      border: 1px solid #c7c9cd;
+      box-shadow: inset 0 2px 3px #ffffff,
+        0 3px 0 #b8bbbf, 0 5px 10px rgba(0, 0, 0, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      overflow: hidden;
+    }
+
+    .dpad-center {
+      grid-column: 2;
+      grid-row: 2;
+      width: 22px;
+      height: 22px;
+      margin: auto;
+      border-radius: 50%;
+      background: #e1e2e4;
+      border: 1px solid #d1d3d6;
+      pointer-events: none;
+    }
+
+    .dpad-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #55595f;
+      line-height: 1;
+    }
+
+    .dpad-btn:active {
+      background: rgba(42, 111, 209, 0.12);
+      color: #1f2328;
+    }
+
+    .dpad-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .dpad-down {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    .dpad-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .dpad-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    /* Key grids */
+    .sci-grid {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(3, auto);
+      gap: 4px 5px;
+      min-height: 0;
+    }
+
+    .num-grid {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(4, auto);
+      gap: 5px 6px;
+      min-height: 0;
+      padding-top: 2px;
+    }
+
+    .key-cell {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .key-labels {
+      flex: 0 0 15px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 3px 2px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      gap: 2px;
+      letter-spacing: -0.02em;
+    }
+
+    .key-labels.center-only {
+      justify-content: center;
+    }
+
+    .key-labels.tight {
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .key-labels .s {
+      color: var(--shift-label);
+      overflow: hidden;
+      text-overflow: clip;
+    }
+
+    .key-labels .a {
+      color: var(--alpha-label);
+      overflow: hidden;
+      text-overflow: clip;
+    }
+
+    .key-btn {
+      flex: 0 0 auto;
+      height: 36px;
+      width: 100%;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 500;
+      transition: transform 0.04s ease, box-shadow 0.04s ease;
+      position: relative;
+      letter-spacing: -0.01em;
+    }
+
+    .key-btn:active {
+      transform: translateY(1.5px);
+    }
+
+    .top-cluster .key-btn {
+      height: 35px;
+      border-radius: 14px;
+    }
+
+    .sci-grid .key-btn {
+      height: 34px;
+      border-radius: 14px;
+    }
+
+    .num-grid .key-btn {
+      height: 45px;
+      border-radius: 14px;
+    }
+
+    /* Pill styles matching reference template */
+    .key-pill {
+      color: var(--ink-dark);
+      background: linear-gradient(180deg, #fafafa, var(--key-bot));
+      border: 1px solid #d5d7da;
+      box-shadow: inset 0 1px 0 #ffffff,
+        0 2px 0 var(--key-edge), 0 3px 5px var(--shadow-key);
+    }
+
+    .key-pill:active {
+      box-shadow: 0 0.5px 0 var(--key-edge);
+    }
+
+    .key-shift {
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #f88552, var(--shift));
+      border: 1px solid #da5525;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 2px 0 #b8421b, 0 3px 5px rgba(218, 85, 37, 0.3);
+    }
+
+    .key-shift.is-on {
+      background: linear-gradient(180deg, #e0531f, #b93d12);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .key-alpha {
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #438ae4, var(--alpha));
+      border: 1px solid #1e59ad;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 2px 0 #17468c, 0 3px 5px rgba(42, 111, 209, 0.32);
+    }
+
+    .key-alpha.is-on {
+      background: linear-gradient(180deg, #1d57ad, #133e80);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
+    }
+
+    .key-top {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .key-sci {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .key-num {
+      font-size: 22px;
+      font-weight: 500;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    .key-num.text {
+      font-family: inherit;
+      font-size: 19px;
+    }
+
+    .key-op {
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 500;
+      background: linear-gradient(180deg, var(--op-top), var(--op-bot));
+      border: 1px solid #4e5155;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 2px 0 var(--op-edge), 0 3px 5px rgba(0, 0, 0, 0.22);
+    }
+
+    .key-op.text {
+      font-size: 18px;
+    }
+
+    .key-op:active {
+      box-shadow: 0 0.5px 0 var(--op-edge);
+    }
+
+    .key-mag {
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 600;
+      background: linear-gradient(180deg, var(--magenta-top), var(--magenta-bot));
+      border: 1px solid #b32d4d;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 2px 0 var(--magenta-edge), 0 3px 5px rgba(154, 36, 64, 0.28);
+    }
+
+    .key-mag:active {
+      box-shadow: 0 0.5px 0 var(--magenta-edge);
+    }
+
+    .sym-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      gap: 1.5px;
+    }
+
+    .sym-inline {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .sym-box {
+      width: 6.5px;
+      height: 12px;
+      background: #2f3338;
+      border-radius: 1.5px;
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+
+    .sym-bar {
+      width: 12px;
+      height: 1.8px;
+      background: #2f3338;
+    }
+
+    .sym-sup {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      transform: translateY(-6.5px);
+      margin-left: 1.5px;
+    }
+
+    .sym-sub {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      line-height: 1;
+      transform: translateY(5px);
+      margin-left: 1px;
+    }
+
+    .sym-box-sup {
+      width: 6px;
+      height: 9px;
+      background: #2f3338;
+      border-radius: 1px;
+      display: inline-block;
+      transform: translateY(-6.5px);
+      margin-left: 2px;
+    }
+
+    .sym-box-sm {
+      width: 5.5px;
+      height: 8.5px;
+      background: #2f3338;
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    .sym-key-svg {
+      display: block;
+      width: 22px;
+      height: 18px;
+    }
+
+    .sym-bs {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 20px;
+    }
+
+    .lbl-box {
+      display: inline-block;
+      width: 5px;
+      height: 7.5px;
+      background: var(--shift-label);
+      border-radius: 1px;
+      vertical-align: middle;
+    }
+
+    .lbl-box-sup {
+      display: inline-block;
+      width: 4.5px;
+      height: 6.5px;
+      background: var(--shift-label);
+      border-radius: 1px;
+      transform: translateY(-4px);
+      margin-left: 1px;
+    }
+
+    .lbl-inline {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .lbl-abs {
+      display: inline-flex;
+      align-items: center;
+      border-left: 1.5px solid var(--shift-label);
+      border-right: 1.5px solid var(--shift-label);
+      padding: 0 2px;
+      gap: 0;
+    }
+
+    .lbl-sd {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.5px;
+      font-size: 9px;
+    }
+
+    .lbl-mat {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .lbl-mat-icon {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 3px);
+      gap: 1.5px;
+      padding: 1px 1.5px;
+      border-left: 1px solid var(--alpha-label);
+      border-right: 1px solid var(--alpha-label);
+    }
+
+    .lbl-mat-icon i {
+      width: 3px;
+      height: 3px;
+      background: var(--alpha-label);
+      display: block;
+    }
+
+    /* Larger viewport tuning: iPhone 17 Pro Max (440×956 @3x) */
+    @media (min-width: 420px) and (min-height: 880px) {
+      .calc-shell {
+        gap: 5px;
+      }
+
+      .status-strip {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+
+      .screen {
+        padding: 12px 14px;
+        border-radius: 12px;
+      }
+
+      .lcd-expr {
+        font-size: 23px;
+      }
+
+      .lcd-result {
+        font-size: 38px;
+      }
+
+      .toolbar-row {
+        gap: 6px;
+      }
+
+      .tb-btn {
+        height: 32px;
+        font-size: 11.5px;
+      }
+
+      .dpad {
+        max-width: 136px;
+        height: 86px;
+      }
+
+      .key-labels {
+        flex: 0 0 16px;
+        font-size: 11px;
+      }
+
+      .top-cluster .key-btn {
+        height: 38px;
+        border-radius: 16px;
+      }
+
+      .sci-grid .key-btn {
+        height: 37px;
+        border-radius: 15px;
+      }
+
+      .num-grid .key-btn {
+        height: 50px;
+        border-radius: 15px;
+      }
+
+      .key-num {
+        font-size: 25px;
+      }
+    }
+
+    /* Compact viewport safeguard (e.g. Safari toolbar open or older small phones) */
+    @media (max-height: 760px) {
+      .screen {
+        min-height: 110px;
+      }
+
+      .top-cluster .key-btn,
+      .sci-grid .key-btn {
+        height: 31px;
+        border-radius: 12px;
+      }
+
+      .num-grid .key-btn {
+        height: 40px;
+        border-radius: 12px;
+      }
+
+      .dpad {
+        height: 68px;
+      }
+    }
+
+    /* Overlay drawer for advanced panels */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 22, 29, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px 8px max(10px, env(safe-area-inset-bottom));
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: 100%;
+      max-height: 82dvh;
+      background: var(--panel-bg);
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #ebeff4;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #202733;
+      letter-spacing: 0.03em;
+    }
+
+    .drawer-close {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #d5dce6;
+      font-size: 12px;
+      font-weight: 700;
+      color: #232b37;
+    }
+
+    .drawer-body {
+      padding: 10px 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .panel-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .panel-input,
+    .panel-select,
+    .panel-textarea {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #c2cad6;
+      background: #ffffff;
+      color: #1f2733;
+      min-width: 0;
+    }
+
+    .panel-input {
+      flex: 1 1 80px;
+    }
+
+    .panel-textarea {
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+    }
+
+    .panel-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #6d7074, #505357);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .panel-btn.accent {
+      background: linear-gradient(180deg, #f88552, #da5525);
+    }
+
+    .panel-btn.secondary {
+      background: #dde2ea;
+      color: #232b37;
+    }
+
+    .panel-btn.danger {
+      background: linear-gradient(180deg, var(--magenta-top), var(--magenta-bot));
+    }
+
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid #d7dde6;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-output {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f0f3f7;
+      color: #1b222c;
+      border: 1px solid #cdd5df;
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      min-height: 36px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #dce1e8;
+    }
+
+    .list-item-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .list-item-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #1f2733;
+      word-break: break-all;
+    }
+
+    .list-item-sub {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #546070;
+    }
+
+    .matrix-grid {
+      display: grid;
+      gap: 4px;
+    }
+
+    .matrix-grid input {
+      width: 100%;
+      text-align: center;
+      padding: 5px 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      border: 1px solid #c2cad6;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .menu-tile {
+      padding: 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #d7dde6;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .menu-tile strong {
+      font-size: 13px;
+      color: #1f2733;
+    }
+
+    .menu-tile span {
+      font-size: 11px;
+      color: #5e6673;
+    }
+
+    .toast {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(25, 31, 40, 0.9);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 80;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main class="calc-shell" aria-label="fx-991 科學計算機">
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <header class="status-strip" aria-label="狀態列">
+      <div class="status-left">
+        <span id="flagShift" class="flag flag-s">S</span>
+        <span id="flagAlpha" class="flag flag-a">A</span>
+        <span id="flagSto" class="flag">STO</span>
+        <span id="flagMem" class="flag">M</span>
+        <span id="flagDisp" class="flag active">NORM-11</span>
+        <span class="flag active">MATH</span>
+      </div>
+      <span id="flagHistIdx" class="status-right">HIST 0</span>
+    </header>
+
+    <section class="screen" aria-label="計算機顯示螢幕">
+      <button type="button" id="btnScreenMenu" class="screen-menu-btn" aria-label="更多功能選單">⋮</button>
+      <div id="lcdExpr" class="lcd-expr" aria-live="polite"></div>
+      <div class="lcd-result-row">
+        <span id="lcdFmtHint" class="lcd-fmt-hint">DEC</span>
+        <div id="lcdResult" class="lcd-result" aria-live="polite">0</div>
+      </div>
+    </section>
+
+    <nav class="toolbar-row" aria-label="快捷工具列">
+      <button type="button" class="tb-btn" data-panel="MENU" aria-label="功能選單">≡</button>
+      <button type="button" class="tb-btn tb-primary" data-panel="HIST" aria-label="歷史紀錄">HIST</button>
+      <button type="button" class="tb-btn" data-panel="CONST" aria-label="科學常數">π</button>
+      <button type="button" class="tb-btn" data-panel="CONV" aria-label="單位換算">⇄</button>
+      <button type="button" class="tb-btn" data-panel="SOLVE" aria-label="方程求解">ƒx</button>
+      <button type="button" class="tb-btn" data-panel="STAT" aria-label="統計分析">Σ</button>
+      <button type="button" id="tbAngle" class="tb-btn tb-deg" data-action="cycle-angle" aria-label="切換角度單位">DEG</button>
+      <button type="button" id="tbFrac" class="tb-btn tb-frac" data-action="toggle-sd" aria-label="分數小數切換">0.5</button>
+    </nav>
+
+    <section class="top-cluster" aria-label="模式與方向鍵">
+      <div class="key-cell" style="grid-column:1;grid-row:1;">
+        <div class="key-labels"></div>
+        <button type="button" id="btnShift" class="key-btn key-shift">SHIFT</button>
+      </div>
+      <div class="key-cell" style="grid-column:2;grid-row:1;">
+        <div class="key-labels"></div>
+        <button type="button" id="btnAlpha" class="key-btn key-alpha">ALPHA</button>
+      </div>
+
+      <div class="tc-dpad-slot">
+        <div class="dpad" role="group" aria-label="四方向鍵">
+          <button type="button" class="dpad-btn dpad-up" data-action="nav-up" aria-label="上一筆紀錄">▲</button>
+          <button type="button" class="dpad-btn dpad-left" data-action="nav-left" aria-label="游標左移">◀</button>
+          <div class="dpad-center" aria-hidden="true"></div>
+          <button type="button" class="dpad-btn dpad-right" data-action="nav-right" aria-label="游標右移">▶</button>
+          <button type="button" class="dpad-btn dpad-down" data-action="nav-down" aria-label="下一筆紀錄">▼</button>
+        </div>
+      </div>
+
+      <div class="key-cell" style="grid-column:4;grid-row:1;">
+        <div class="key-labels"></div>
+        <button type="button" class="key-btn key-pill key-top" data-action="cycle-angle">MODE</button>
+      </div>
+      <div class="key-cell" style="grid-column:5;grid-row:1;">
+        <div class="key-labels"></div>
+        <button type="button" class="key-btn key-pill key-top" data-panel="MENU" aria-label="進階功能">»</button>
+      </div>
+
+      <div class="key-cell" style="grid-column:1;grid-row:2;">
+        <div class="key-labels"><span class="s">SOLVE</span><span class="s">=</span></div>
+        <button type="button" id="btnCalc" class="key-btn key-pill key-top">CALC</button>
+      </div>
+      <div class="key-cell" style="grid-column:2;grid-row:2;">
+        <div class="key-labels"><span class="s">d/dx</span><span class="a">;</span></div>
+        <button type="button" id="btnInt" class="key-btn key-pill key-top">∫dx</button>
+      </div>
+      <div class="key-cell" style="grid-column:4;grid-row:2;">
+        <div class="key-labels"><span class="s lbl-inline"><span class="lbl-box"></span>!</span><span class="a">&gt;&lt;=</span></div>
+        <button type="button" id="btnInv" class="key-btn key-pill key-top"><span class="sym-inline"><span class="sym-box"></span><span class="sym-sup">-1</span></span></button>
+      </div>
+      <div class="key-cell" style="grid-column:5;grid-row:2;">
+        <div class="key-labels"><span class="s">Σ</span><span class="a">Π</span></div>
+        <button type="button" id="btnLogBase" class="key-btn key-pill key-top"><span class="sym-inline">Log<span class="sym-sub"><span class="sym-box-sm"></span></span><span class="sym-box" style="margin-left:2px;"></span></span></button>
+      </div>
+    </section>
+
+    <section id="sciGrid" class="sci-grid" aria-label="科學函數按鍵"></section>
+    <section id="numGrid" class="num-grid" aria-label="數字與運算按鍵"></section>
+
+    <div id="drawerBackdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer">
+        <div class="drawer-head">
+          <span id="drawerTitle" class="drawer-title">面板</span>
+          <button type="button" id="drawerClose" class="drawer-close">關閉</button>
+        </div>
+        <div id="drawerBody" class="drawer-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "fx991_pwa_state_v1";
+
+      const CONSTANTS = [
+        { sym: "c", name: "光速", val: "299792458", unit: "m/s" },
+        { sym: "g", name: "標準重力加速度", val: "9.80665", unit: "m/s²" },
+        { sym: "h", name: "普朗克常數", val: "6.62607015e-34", unit: "J·s" },
+        { sym: "ħ", name: "約化普朗克常數", val: "1.054571817e-34", unit: "J·s" },
+        { sym: "G", name: "萬有引力常數", val: "6.67430e-11", unit: "m³/(kg·s²)" },
+        { sym: "q_e", name: "基本電荷", val: "1.602176634e-19", unit: "C" },
+        { sym: "m_e", name: "電子質量", val: "9.1093837015e-31", unit: "kg" },
+        { sym: "m_p", name: "質子質量", val: "1.67262192369e-27", unit: "kg" },
+        { sym: "N_A", name: "亞佛加厥常數", val: "6.02214076e23", unit: "mol⁻¹" },
+        { sym: "k_B", name: "波茲曼常數", val: "1.380649e-23", unit: "J/K" },
+        { sym: "R", name: "理想氣體常數", val: "8.314462618", unit: "J/(mol·K)" },
+        { sym: "ε₀", name: "真空電容率", val: "8.8541878128e-12", unit: "F/m" },
+        { sym: "μ₀", name: "真空磁導率", val: "1.25663706212e-6", unit: "H/m" },
+        { sym: "σ", name: "斯特藩-波茲曼常數", val: "5.670374419e-8", unit: "W/(m²·K⁴)" },
+        { sym: "F", name: "法拉第常數", val: "96485.33212", unit: "C/mol" },
+        { sym: "atm", name: "標準大氣壓", val: "101325", unit: "Pa" },
+      ];
+
+      const CONV_GROUPS = {
+        length: {
+          label: "長度",
+          units: {
+            m: 1,
+            km: 1000,
+            cm: 0.01,
+            mm: 0.001,
+            in: 0.0254,
+            ft: 0.3048,
+            yd: 0.9144,
+            mi: 1609.344,
+            nmi: 1852,
+          },
+        },
+        mass: {
+          label: "質量",
+          units: {
+            kg: 1,
+            g: 0.001,
+            mg: 1e-6,
+            t: 1000,
+            lb: 0.45359237,
+            oz: 0.028349523125,
+          },
+        },
+        temp: {
+          label: "溫度",
+          units: { C: "C", F: "F", K: "K" },
+        },
+        energy: {
+          label: "能量",
+          units: {
+            J: 1,
+            kJ: 1000,
+            cal: 4.184,
+            kcal: 4184,
+            Wh: 3600,
+            kWh: 3.6e6,
+            eV: 1.602176634e-19,
+          },
+        },
+        pressure: {
+          label: "壓力",
+          units: {
+            Pa: 1,
+            kPa: 1000,
+            MPa: 1e6,
+            bar: 1e5,
+            atm: 101325,
+            mmHg: 133.322387415,
+            psi: 6894.757293168,
+          },
+        },
+        speed: {
+          label: "速度",
+          units: {
+            "m/s": 1,
+            "km/h": 1 / 3.6,
+            mph: 0.44704,
+            knot: 1852 / 3600,
+          },
+        },
+        angle: {
+          label: "角度",
+          units: {
+            deg: 1,
+            rad: 180 / Math.PI,
+            grad: 0.9,
+          },
+        },
+      };
+
+      const defaultState = () => ({
+        expr: "",
+        cursor: 0,
+        lastResult: 0,
+        lastResultValid: true,
+        ans: 0,
+        displayAsFrac: false,
+        angleMode: "DEG",
+        dispMode: "NORM",
+        fixDigits: 4,
+        mem: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 },
+        history: [],
+        cmplx: { a1: "3", b1: "4", a2: "1", b2: "-2", op: "add", result: "" },
+        stat: { data: "12, 15, 18, 22, 25, 30", result: "" },
+        matrix: {
+          size: 2,
+          a: [1, 2, 0, 3, 4, 0, 0, 0, 1],
+          b: [5, 6, 0, 7, 8, 0, 0, 0, 1],
+          result: "",
+        },
+        vector: {
+          dim: 3,
+          a: [1, 2, 3],
+          b: [4, -5, 6],
+          result: "",
+        },
+        solve: {
+          mode: "quad",
+          a: "1",
+          b: "-5",
+          c: "6",
+          fx: "x^2-2",
+          x0: "1.5",
+          result: "",
+        },
+        conv: { group: "length", from: "m", to: "ft", val: "1" },
+      });
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            ...base,
+            ...parsed,
+            mem: { ...base.mem, ...(parsed.mem || {}) },
+            cmplx: { ...base.cmplx, ...(parsed.cmplx || {}) },
+            stat: { ...base.stat, ...(parsed.stat || {}) },
+            matrix: { ...base.matrix, ...(parsed.matrix || {}) },
+            vector: { ...base.vector, ...(parsed.vector || {}) },
+            solve: { ...base.solve, ...(parsed.solve || {}) },
+            conv: { ...base.conv, ...(parsed.conv || {}) },
+            history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      const state = loadState();
+      let shiftOn = false;
+      let alphaOn = false;
+      let stoPending = false;
+      let histIndex = -1;
+      let hasError = false;
+      let justEvaluated = false;
+      let isPreview = false;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      // --- Safe pure-JS mathematical expression parser (no eval / Function) ---
+      const FUNC_NAMES = new Set([
+        "sin",
+        "cos",
+        "tan",
+        "asin",
+        "acos",
+        "atan",
+        "sinh",
+        "cosh",
+        "tanh",
+        "asinh",
+        "acosh",
+        "atanh",
+        "log",
+        "ln",
+        "sqrt",
+        "cbrt",
+        "abs",
+        "int",
+        "gcd",
+        "lcm",
+        "frac",
+        "pow",
+        "logb",
+        "nroot",
+      ]);
+
+      function factorial(n) {
+        if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n) {
+          throw new Error("Math Error");
+        }
+        if (n > 170) return Infinity;
+        let r = 1;
+        for (let i = 2; i <= n; i += 1) r *= i;
+        return r;
+      }
+
+      function nPr(n, r) {
+        if (n < 0 || r < 0 || r > n || Math.floor(n) !== n || Math.floor(r) !== r) {
+          throw new Error("Math Error");
+        }
+        let res = 1;
+        for (let i = 0; i < r; i += 1) res *= n - i;
+        return res;
+      }
+
+      function nCr(n, r) {
+        if (n < 0 || r < 0 || r > n || Math.floor(n) !== n || Math.floor(r) !== r) {
+          throw new Error("Math Error");
+        }
+        const k = Math.min(r, n - r);
+        let res = 1;
+        for (let i = 1; i <= k; i += 1) {
+          res = (res * (n - k + i)) / i;
+        }
+        return Math.round(res);
+      }
+
+      function toRad(v, mode) {
+        if (mode === "DEG") return (v * Math.PI) / 180;
+        if (mode === "GRAD") return (v * Math.PI) / 200;
+        return v;
+      }
+
+      function fromRad(v, mode) {
+        if (mode === "DEG") return (v * 180) / Math.PI;
+        if (mode === "GRAD") return (v * 200) / Math.PI;
+        return v;
+      }
+
+      function normalizeTrigZero(v) {
+        return Math.abs(v) < 1e-12 ? 0 : v;
+      }
+
+      function gcd(a, b) {
+        let x = Math.abs(Math.round(a));
+        let y = Math.abs(Math.round(b));
+        while (y !== 0) {
+          const t = x % y;
+          x = y;
+          y = t;
+        }
+        return x;
+      }
+
+      function tokenize(raw) {
+        const s = raw
+          .replace(/×/g, "*")
+          .replace(/÷/g, "/")
+          .replace(/−/g, "-")
+          .replace(/–/g, "-")
+          .replace(/√/g, "sqrt")
+          .replace(/∛/g, "cbrt")
+          .replace(/Ans/gi, "ANS")
+          .replace(/nPr/g, "P")
+          .replace(/nCr/g, "C")
+          .replace(/sin⁻¹/gi, "asin")
+          .replace(/cos⁻¹/gi, "acos")
+          .replace(/tan⁻¹/gi, "atan")
+          .replace(/×10\^/g, "*10^")
+          .replace(/E(?=[+-]?\d)/g, "e_sci");
+
+        const tokens = [];
+        let i = 0;
+        while (i < s.length) {
+          const ch = s[i];
+          if (/\s/.test(ch)) {
+            i += 1;
+            continue;
+          }
+          if (/\d/.test(ch) || (ch === "." && /\d/.test(s[i + 1] || ""))) {
+            let num = "";
+            while (i < s.length && /[\d.]/.test(s[i])) {
+              num += s[i];
+              i += 1;
+            }
+            if (s.slice(i, i + 5) === "e_sci") {
+              num += "e";
+              i += 5;
+              if (s[i] === "+" || s[i] === "-") {
+                num += s[i];
+                i += 1;
+              }
+              while (i < s.length && /\d/.test(s[i])) {
+                num += s[i];
+                i += 1;
+              }
+            }
+            const val = Number(num);
+            if (!Number.isFinite(val)) throw new Error("Syntax Error");
+            tokens.push({ type: "num", val });
+            continue;
+          }
+          if (ch === "π") {
+            tokens.push({ type: "const", val: Math.PI });
+            i += 1;
+            continue;
+          }
+          if (ch === "²") {
+            tokens.push({ type: "op", val: "^" });
+            tokens.push({ type: "num", val: 2 });
+            i += 1;
+            continue;
+          }
+          if (ch === "³") {
+            tokens.push({ type: "op", val: "^" });
+            tokens.push({ type: "num", val: 3 });
+            i += 1;
+            continue;
+          }
+          if (ch === "(" || ch === ")") {
+            tokens.push({ type: "paren", val: ch });
+            i += 1;
+            continue;
+          }
+          if (ch === ",") {
+            tokens.push({ type: "comma", val: "," });
+            i += 1;
+            continue;
+          }
+          if ("+-*/^!%".includes(ch)) {
+            tokens.push({ type: "op", val: ch });
+            i += 1;
+            continue;
+          }
+          if (/[A-Za-z_]/.test(ch)) {
+            let id = "";
+            while (i < s.length && /[A-Za-z_]/.test(s[i])) {
+              id += s[i];
+              i += 1;
+            }
+            const low = id.toLowerCase();
+            if (id === "ANS") {
+              tokens.push({ type: "var", val: "ANS" });
+            } else if (id === "P" || id === "C") {
+              tokens.push({ type: "op", val: id });
+            } else if (id === "pi") {
+              tokens.push({ type: "const", val: Math.PI });
+            } else if (id === "e") {
+              tokens.push({ type: "const", val: Math.E });
+            } else if (low === "ran") {
+              tokens.push({ type: "const", val: Math.random() });
+            } else if (FUNC_NAMES.has(low)) {
+              tokens.push({ type: "func", val: low });
+            } else if (id.length === 1 && "ABCDEFXYMabcdefxym".includes(id)) {
+              tokens.push({ type: "var", val: id.toUpperCase() });
+            } else {
+              throw new Error("Syntax Error");
+            }
+            continue;
+          }
+          throw new Error("Syntax Error");
+        }
+
+        const out = [];
+        for (let idx = 0; idx < tokens.length; idx += 1) {
+          const cur = tokens[idx];
+          if (out.length > 0) {
+            const prev = out[out.length - 1];
+            const prevEndsVal =
+              prev.type === "num" ||
+              prev.type === "const" ||
+              prev.type === "var" ||
+              (prev.type === "paren" && prev.val === ")") ||
+              (prev.type === "op" && (prev.val === "!" || prev.val === "%"));
+            const curStartsVal =
+              cur.type === "num" ||
+              cur.type === "const" ||
+              cur.type === "var" ||
+              cur.type === "func" ||
+              (cur.type === "paren" && cur.val === "(");
+            if (prevEndsVal && curStartsVal) {
+              out.push({ type: "op", val: "*" });
+            }
+          }
+          out.push(cur);
+        }
+        return out;
+      }
+
+      function evaluateExpression(expr, extraVars = {}) {
+        if (!expr || !expr.trim()) return 0;
+        const tokens = tokenize(expr);
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const next = () => tokens[pos++];
+
+        function parseExpr() {
+          let left = parseTerm();
+          while (peek() && peek().type === "op" && (peek().val === "+" || peek().val === "-")) {
+            const op = next().val;
+            const right = parseTerm();
+            left = op === "+" ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parseUnary();
+          while (
+            peek() &&
+            peek().type === "op" &&
+            (peek().val === "*" || peek().val === "/" || peek().val === "P" || peek().val === "C")
+          ) {
+            const op = next().val;
+            const right = parseUnary();
+            if (op === "*") left *= right;
+            else if (op === "/") {
+              if (right === 0) throw new Error("Math Error");
+              left /= right;
+            } else if (op === "P") left = nPr(left, right);
+            else if (op === "C") left = nCr(left, right);
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().type === "op" && (peek().val === "+" || peek().val === "-")) {
+            const op = next().val;
+            const val = parseUnary();
+            return op === "-" ? -val : val;
+          }
+          return parsePower();
+        }
+
+        function parsePower() {
+          const base = parsePostfix();
+          if (peek() && peek().type === "op" && peek().val === "^") {
+            next();
+            const exp = parseUnary();
+            return Math.pow(base, exp);
+          }
+          return base;
+        }
+
+        function parsePostfix() {
+          let val = parsePrimary();
+          while (peek() && peek().type === "op" && (peek().val === "!" || peek().val === "%")) {
+            const op = next().val;
+            val = op === "!" ? factorial(val) : val / 100;
+          }
+          return val;
+        }
+
+        function applyFunc(name, args) {
+          const a = args[0];
+          const mode = state.angleMode;
+          switch (name) {
+            case "sin":
+              return normalizeTrigZero(Math.sin(toRad(a, mode)));
+            case "cos":
+              return normalizeTrigZero(Math.cos(toRad(a, mode)));
+            case "tan": {
+              const c = Math.cos(toRad(a, mode));
+              if (Math.abs(c) < 1e-12) throw new Error("Math Error");
+              return normalizeTrigZero(Math.sin(toRad(a, mode)) / c);
+            }
+            case "asin":
+              if (a < -1 || a > 1) throw new Error("Math Error");
+              return fromRad(Math.asin(a), mode);
+            case "acos":
+              if (a < -1 || a > 1) throw new Error("Math Error");
+              return fromRad(Math.acos(a), mode);
+            case "atan":
+              return fromRad(Math.atan(a), mode);
+            case "sinh":
+              return Math.sinh(a);
+            case "cosh":
+              return Math.cosh(a);
+            case "tanh":
+              return Math.tanh(a);
+            case "asinh":
+              return Math.asinh(a);
+            case "acosh":
+              if (a < 1) throw new Error("Math Error");
+              return Math.acosh(a);
+            case "atanh":
+              if (a <= -1 || a >= 1) throw new Error("Math Error");
+              return Math.atanh(a);
+            case "log":
+              if (a <= 0) throw new Error("Math Error");
+              return Math.log10(a);
+            case "ln":
+              if (a <= 0) throw new Error("Math Error");
+              return Math.log(a);
+            case "sqrt":
+              if (a < 0) throw new Error("Math Error");
+              return Math.sqrt(a);
+            case "cbrt":
+              return Math.cbrt(a);
+            case "abs":
+              return Math.abs(a);
+            case "int":
+              return Math.trunc(a);
+            case "gcd":
+              if (args.length < 2) throw new Error("Syntax Error");
+              return gcd(args[0], args[1]);
+            case "lcm": {
+              if (args.length < 2) throw new Error("Syntax Error");
+              const g = gcd(args[0], args[1]);
+              return g === 0 ? 0 : Math.abs(Math.round(args[0] * args[1]) / g);
+            }
+            case "frac": {
+              if (args.length < 2) throw new Error("Syntax Error");
+              if (args[1] === 0) throw new Error("Math Error");
+              return args[0] / args[1];
+            }
+            case "pow": {
+              if (args.length < 2) throw new Error("Syntax Error");
+              return Math.pow(args[0], args[1]);
+            }
+            case "logb": {
+              if (args.length < 2 || args[0] <= 0 || args[0] === 1 || args[1] <= 0) {
+                throw new Error("Math Error");
+              }
+              return Math.log(args[1]) / Math.log(args[0]);
+            }
+            case "nroot": {
+              if (args.length < 2 || args[0] === 0) throw new Error("Math Error");
+              const n = args[0];
+              const x = args[1];
+              if (x < 0) {
+                if (Math.floor(n) === n && Math.abs(n) % 2 === 1) {
+                  return -Math.pow(-x, 1 / n);
+                }
+                throw new Error("Math Error");
+              }
+              return Math.pow(x, 1 / n);
+            }
+            default:
+              throw new Error("Syntax Error");
+          }
+        }
+
+        function parsePrimary() {
+          const tok = peek();
+          if (!tok) throw new Error("Syntax Error");
+
+          if (tok.type === "num" || tok.type === "const") {
+            next();
+            return tok.val;
+          }
+
+          if (tok.type === "var") {
+            next();
+            if (tok.val === "ANS") return state.ans;
+            if (Object.prototype.hasOwnProperty.call(extraVars, tok.val)) {
+              return extraVars[tok.val];
+            }
+            return Number(state.mem[tok.val] || 0);
+          }
+
+          if (tok.type === "func") {
+            const fname = next().val;
+            if (peek() && peek().type === "paren" && peek().val === "(") {
+              next();
+              const args = [];
+              if (!(peek() && peek().type === "paren" && peek().val === ")")) {
+                args.push(parseExpr());
+                while (peek() && peek().type === "comma") {
+                  next();
+                  args.push(parseExpr());
+                }
+              }
+              if (peek() && peek().type === "paren" && peek().val === ")") {
+                next();
+              }
+              return applyFunc(fname, args);
+            }
+            const arg = parseUnary();
+            return applyFunc(fname, [arg]);
+          }
+
+          if (tok.type === "paren" && tok.val === "(") {
+            next();
+            const val = parseExpr();
+            if (peek() && peek().type === "paren" && peek().val === ")") {
+              next();
+            }
+            return val;
+          }
+
+          throw new Error("Syntax Error");
+        }
+
+        const result = parseExpr();
+        if (pos < tokens.length) throw new Error("Syntax Error");
+        if (!Number.isFinite(result)) throw new Error("Math Error");
+        return result;
+      }
+
+      function toFraction(x, maxDen = 10000, eps = 1e-10) {
+        if (!Number.isFinite(x)) return null;
+        if (Math.abs(x - Math.round(x)) < eps) return null;
+        const sign = x < 0 ? -1 : 1;
+        const v = Math.abs(x);
+        let h1 = 1;
+        let h2 = 0;
+        let k1 = 0;
+        let k2 = 1;
+        let b = v;
+        for (let iter = 0; iter < 32; iter += 1) {
+          const a = Math.floor(b);
+          const h = a * h1 + h2;
+          const k = a * k1 + k2;
+          if (k > maxDen) break;
+          h2 = h1;
+          h1 = h;
+          k2 = k1;
+          k1 = k;
+          if (Math.abs(v - h1 / k1) < eps * Math.max(1, v)) {
+            if (k1 === 1) return null;
+            return { n: sign * h1, d: k1 };
+          }
+          const frac = b - a;
+          if (frac < 1e-12) break;
+          b = 1 / frac;
+        }
+        return null;
+      }
+
+      function formatNumber(n) {
+        if (!Number.isFinite(n)) return "Math Error";
+        const clean = Math.abs(n) < 1e-12 ? 0 : n;
+        if (state.dispMode === "FIX") return clean.toFixed(state.fixDigits);
+        if (state.dispMode === "SCI") return clean.toExponential(6).replace(/\.?0+e/, "e");
+        if (clean === 0) return "0";
+        const abs = Math.abs(clean);
+        if (abs >= 1e10 || abs < 1e-6) {
+          return clean.toPrecision(10).replace(/\.?0+(?=e)/, "");
+        }
+        return String(Number(clean.toPrecision(12)));
+      }
+
+      function formatDisplayValue(n) {
+        if (state.displayAsFrac) {
+          const frac = toFraction(n);
+          if (frac) return `${frac.n}/${frac.d}`;
+        }
+        return formatNumber(n);
+      }
+
+      // --- UI References ---
+      const lcdExprEl = document.getElementById("lcdExpr");
+      const lcdResultEl = document.getElementById("lcdResult");
+      const lcdFmtHintEl = document.getElementById("lcdFmtHint");
+      const flagShiftEl = document.getElementById("flagShift");
+      const flagAlphaEl = document.getElementById("flagAlpha");
+      const flagMemEl = document.getElementById("flagMem");
+      const flagStoEl = document.getElementById("flagSto");
+      const flagDispEl = document.getElementById("flagDisp");
+      const flagHistIdxEl = document.getElementById("flagHistIdx");
+      const tbAngleEl = document.getElementById("tbAngle");
+      const tbFracEl = document.getElementById("tbFrac");
+      const btnShift = document.getElementById("btnShift");
+      const btnAlpha = document.getElementById("btnAlpha");
+      const toastEl = document.getElementById("toast");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const drawerTitle = document.getElementById("drawerTitle");
+      const drawerBody = document.getElementById("drawerBody");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+      }
+
+      function makeCursorEl() {
+        const cur = document.createElement("span");
+        cur.className = "cursor";
+        return cur;
+      }
+
+      function makeRadicalSvg() {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "math-rad-svg");
+        svg.setAttribute("viewBox", "0 0 14 28");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", "M 1 16 L 3.8 16 L 7.2 26 L 13 1 L 14 1");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "currentColor");
+        path.setAttribute("stroke-width", "2.1");
+        path.setAttribute("stroke-linejoin", "round");
+        path.setAttribute("stroke-linecap", "round");
+        svg.appendChild(path);
+        return svg;
+      }
+
+      function findMatchClose(expr, openIdx, limit) {
+        let depth = 0;
+        for (let j = openIdx; j < limit; j += 1) {
+          if (expr[j] === "(") depth += 1;
+          else if (expr[j] === ")") {
+            depth -= 1;
+            if (depth === 0) return j;
+          }
+        }
+        return -1;
+      }
+
+      function hasPrecedingValue() {
+        const before = state.expr.slice(0, state.cursor).trimEnd();
+        if (!before) return false;
+        const last = before[before.length - 1];
+        return /[\d)πeA-Z!%²³]/.test(last);
+      }
+
+      function insertPower(fixedExp = null) {
+        if (fixedExp !== null) {
+          if (hasPrecedingValue()) insertText(`^${fixedExp}`);
+          else insertTemplate("pow(", `,${fixedExp})`);
+          return;
+        }
+        if (hasPrecedingValue()) insertTemplate("^(");
+        else insertTemplate("pow(", ",)");
+      }
+
+      function findEnclosingFrac(expr, cursor) {
+        const pairPrefixes = ["frac(", "pow(", "logb(", "nroot("];
+        let best = null;
+        for (let i = 0; i < expr.length; i += 1) {
+          const hit = pairPrefixes.find((p) => expr.startsWith(p, i));
+          if (!hit) continue;
+          const openIdx = i + hit.length - 1;
+          const closeIdx = findMatchClose(expr, openIdx, expr.length);
+          const endIdx = closeIdx === -1 ? expr.length : closeIdx;
+          if (cursor > openIdx && cursor <= endIdx) {
+            const commaIdx = findTopComma(expr, openIdx + 1, endIdx);
+            if (commaIdx !== -1) {
+              best = {
+                openIdx,
+                commaIdx,
+                denEnd: endIdx,
+                inDen: cursor > commaIdx,
+              };
+            }
+          }
+        }
+        return best;
+      }
+
+      function findTopComma(expr, start, end) {
+        let depth = 0;
+        for (let k = start; k < end; k += 1) {
+          if (expr[k] === "(") depth += 1;
+          else if (expr[k] === ")") depth -= 1;
+          else if (expr[k] === "," && depth === 0) return k;
+        }
+        return -1;
+      }
+
+      function renderMathRange(expr, start, end, cursor, cursorState) {
+        const frag = document.createDocumentFragment();
+        let i = start;
+
+        const maybeCursor = (idx) => {
+          if (!cursorState.placed && cursor === idx) {
+            frag.appendChild(makeCursorEl());
+            cursorState.placed = true;
+          }
+        };
+
+        while (i < end) {
+          maybeCursor(i);
+
+          // Stacked fraction template: frac(num,den)
+          if (expr.startsWith("frac(", i) && i + 5 <= end) {
+            const openIdx = i + 4;
+            const closeIdx = findMatchClose(expr, openIdx, end);
+            const innerStart = openIdx + 1;
+            const innerEnd = closeIdx === -1 ? end : closeIdx;
+            const commaIdx = findTopComma(expr, innerStart, innerEnd);
+            const numStart = innerStart;
+            const numEnd = commaIdx === -1 ? innerEnd : commaIdx;
+            const denStart = commaIdx === -1 ? innerEnd : commaIdx + 1;
+            const denEnd = innerEnd;
+
+            const fracEl = document.createElement("span");
+            fracEl.className = "math-frac";
+
+            const numEl = document.createElement("span");
+            numEl.className = "math-frac-num";
+            if (numStart === numEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box";
+              numEl.appendChild(box);
+              if (!cursorState.placed && cursor > i && cursor <= numEnd) {
+                numEl.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              numEl.appendChild(renderMathRange(expr, numStart, numEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === numEnd) {
+                numEl.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+
+            const barEl = document.createElement("span");
+            barEl.className = "math-frac-bar";
+
+            const denEl = document.createElement("span");
+            denEl.className = "math-frac-den";
+            if (denStart === denEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box";
+              denEl.appendChild(box);
+              if (commaIdx !== -1 && !cursorState.placed && cursor >= denStart && cursor <= denEnd) {
+                denEl.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              denEl.appendChild(renderMathRange(expr, denStart, denEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === denEnd) {
+                denEl.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+
+            fracEl.append(numEl, barEl, denEl);
+            frag.appendChild(fracEl);
+            i = closeIdx === -1 ? end : closeIdx + 1;
+            continue;
+          }
+
+          // Two-box power template: pow(base,exp)
+          if (expr.startsWith("pow(", i) && i + 4 <= end) {
+            const openIdx = i + 3;
+            const closeIdx = findMatchClose(expr, openIdx, end);
+            const innerStart = openIdx + 1;
+            const innerEnd = closeIdx === -1 ? end : closeIdx;
+            const commaIdx = findTopComma(expr, innerStart, innerEnd);
+            const bStart = innerStart;
+            const bEnd = commaIdx === -1 ? innerEnd : commaIdx;
+            const eStart = commaIdx === -1 ? innerEnd : commaIdx + 1;
+            const eEnd = innerEnd;
+
+            const wrap = document.createElement("span");
+            wrap.className = "math-pow";
+            if (bStart === bEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box";
+              wrap.appendChild(box);
+              if (!cursorState.placed && cursor > i && cursor <= bEnd) {
+                wrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              wrap.appendChild(renderMathRange(expr, bStart, bEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === bEnd) {
+                wrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+
+            const sup = document.createElement("span");
+            sup.className = "math-sup";
+            if (eStart === eEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box math-box-sup";
+              sup.appendChild(box);
+              if (commaIdx !== -1 && !cursorState.placed && cursor >= eStart && cursor <= eEnd) {
+                sup.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              sup.appendChild(renderMathRange(expr, eStart, eEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === eEnd) {
+                sup.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+
+            wrap.appendChild(sup);
+            frag.appendChild(wrap);
+            i = closeIdx === -1 ? end : closeIdx + 1;
+            continue;
+          }
+
+          // Custom base log template: logb(base,arg)
+          if (expr.startsWith("logb(", i) && i + 5 <= end) {
+            const openIdx = i + 4;
+            const closeIdx = findMatchClose(expr, openIdx, end);
+            const innerStart = openIdx + 1;
+            const innerEnd = closeIdx === -1 ? end : closeIdx;
+            const commaIdx = findTopComma(expr, innerStart, innerEnd);
+            const bStart = innerStart;
+            const bEnd = commaIdx === -1 ? innerEnd : commaIdx;
+            const aStart = commaIdx === -1 ? innerEnd : commaIdx + 1;
+            const aEnd = innerEnd;
+
+            const wrap = document.createElement("span");
+            wrap.className = "math-pow";
+            wrap.appendChild(document.createTextNode("log"));
+
+            const sub = document.createElement("span");
+            sub.className = "math-sub";
+            if (bStart === bEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box math-box-sub";
+              sub.appendChild(box);
+              if (!cursorState.placed && cursor > i && cursor <= bEnd) {
+                sub.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              sub.appendChild(renderMathRange(expr, bStart, bEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === bEnd) {
+                sub.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+            wrap.appendChild(sub);
+
+            if (aStart === aEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box";
+              wrap.appendChild(box);
+              if (commaIdx !== -1 && !cursorState.placed && cursor >= aStart && cursor <= aEnd) {
+                wrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              wrap.appendChild(renderMathRange(expr, aStart, aEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === aEnd) {
+                wrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+
+            frag.appendChild(wrap);
+            i = closeIdx === -1 ? end : closeIdx + 1;
+            continue;
+          }
+
+          // Nth root template: nroot(n,x)
+          if (expr.startsWith("nroot(", i) && i + 6 <= end) {
+            const openIdx = i + 5;
+            const closeIdx = findMatchClose(expr, openIdx, end);
+            const innerStart = openIdx + 1;
+            const innerEnd = closeIdx === -1 ? end : closeIdx;
+            const commaIdx = findTopComma(expr, innerStart, innerEnd);
+            const nStart = innerStart;
+            const nEnd = commaIdx === -1 ? innerEnd : commaIdx;
+            const xStart = commaIdx === -1 ? innerEnd : commaIdx + 1;
+            const xEnd = innerEnd;
+
+            const rad = document.createElement("span");
+            rad.className = "math-rad";
+            const idxWrap = document.createElement("span");
+            idxWrap.className = "math-rad-idx-box";
+            if (nStart === nEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box math-box-sup";
+              idxWrap.appendChild(box);
+              if (!cursorState.placed && cursor > i && cursor <= nEnd) {
+                idxWrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              idxWrap.appendChild(renderMathRange(expr, nStart, nEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === nEnd) {
+                idxWrap.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+            rad.appendChild(idxWrap);
+            rad.appendChild(makeRadicalSvg());
+
+            const body = document.createElement("span");
+            body.className = "math-rad-body";
+            if (xStart === xEnd) {
+              const box = document.createElement("span");
+              box.className = "math-box";
+              body.appendChild(box);
+              if (commaIdx !== -1 && !cursorState.placed && cursor >= xStart && cursor <= xEnd) {
+                body.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            } else {
+              body.appendChild(renderMathRange(expr, xStart, xEnd, cursor, cursorState));
+              if (!cursorState.placed && cursor === xEnd) {
+                body.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+            }
+            rad.appendChild(body);
+            frag.appendChild(rad);
+            i = closeIdx === -1 ? end : closeIdx + 1;
+            continue;
+          }
+
+          // Square root, cube root, absolute value templates
+          let matchedFn = null;
+          if (expr.startsWith("sqrt(", i) && i + 5 <= end) matchedFn = { name: "sqrt", len: 5 };
+          else if (expr.startsWith("cbrt(", i) && i + 5 <= end) matchedFn = { name: "cbrt", len: 5 };
+          else if (expr.startsWith("abs(", i) && i + 4 <= end) matchedFn = { name: "abs", len: 4 };
+
+          if (matchedFn) {
+            const openIdx = i + matchedFn.len - 1;
+            const closeIdx = findMatchClose(expr, openIdx, end);
+            const innerStart = openIdx + 1;
+            const innerEnd = closeIdx === -1 ? end : closeIdx;
+
+            if (matchedFn.name === "abs") {
+              const absEl = document.createElement("span");
+              absEl.className = "math-abs";
+              if (innerStart === innerEnd) {
+                const box = document.createElement("span");
+                box.className = "math-box";
+                absEl.appendChild(box);
+                if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
+                  absEl.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              } else {
+                absEl.appendChild(renderMathRange(expr, innerStart, innerEnd, cursor, cursorState));
+                if (!cursorState.placed && cursor === innerEnd) {
+                  absEl.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              }
+              frag.appendChild(absEl);
+            } else {
+              const rad = document.createElement("span");
+              rad.className = "math-rad";
+              if (matchedFn.name === "cbrt") {
+                const idxEl = document.createElement("span");
+                idxEl.className = "math-rad-idx";
+                idxEl.textContent = "3";
+                rad.appendChild(idxEl);
+              }
+              rad.appendChild(makeRadicalSvg());
+              const body = document.createElement("span");
+              body.className = "math-rad-body";
+              if (innerStart === innerEnd) {
+                const box = document.createElement("span");
+                box.className = "math-box";
+                body.appendChild(box);
+                if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
+                  body.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              } else {
+                body.appendChild(renderMathRange(expr, innerStart, innerEnd, cursor, cursorState));
+                if (!cursorState.placed && cursor === innerEnd) {
+                  body.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              }
+              rad.appendChild(body);
+              frag.appendChild(rad);
+            }
+
+            i = closeIdx === -1 ? end : closeIdx + 1;
+            continue;
+          }
+
+          // Exponent / Superscript templates: ^(expr) or ^num/^var
+          if (expr[i] === "^") {
+            if (expr[i + 1] === "(" && i + 2 <= end) {
+              const openIdx = i + 1;
+              const closeIdx = findMatchClose(expr, openIdx, end);
+              const innerStart = openIdx + 1;
+              const innerEnd = closeIdx === -1 ? end : closeIdx;
+              const sup = document.createElement("span");
+              sup.className = "math-sup";
+              if (innerStart === innerEnd) {
+                const box = document.createElement("span");
+                box.className = "math-box math-box-sup";
+                sup.appendChild(box);
+                if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
+                  sup.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              } else {
+                sup.appendChild(renderMathRange(expr, innerStart, innerEnd, cursor, cursorState));
+                if (!cursorState.placed && cursor === innerEnd) {
+                  sup.appendChild(makeCursorEl());
+                  cursorState.placed = true;
+                }
+              }
+              frag.appendChild(sup);
+              i = closeIdx === -1 ? end : closeIdx + 1;
+              continue;
+            }
+            // Bare ^ followed by digits or constant/variable
+            let j = i + 1;
+            if (j < end && (expr[j] === "-" || expr[j] === "−")) j += 1;
+            while (j < end && /[\d.]/.test(expr[j])) j += 1;
+            if (j === i + 1 && j < end && /[πeA-Z]/.test(expr[j])) j += 1;
+            if (j > i + 1) {
+              const sup = document.createElement("span");
+              sup.className = "math-sup";
+              sup.appendChild(renderMathRange(expr, i + 1, j, cursor, cursorState));
+              if (!cursorState.placed && cursor === j) {
+                sup.appendChild(makeCursorEl());
+                cursorState.placed = true;
+              }
+              frag.appendChild(sup);
+              i = j;
+              continue;
+            }
+          }
+
+          frag.appendChild(document.createTextNode(expr[i]));
+          i += 1;
+        }
+
+        maybeCursor(end);
+        return frag;
+      }
+
+      function renderLCD() {
+        flagShiftEl.classList.toggle("active", shiftOn);
+        flagAlphaEl.classList.toggle("active", alphaOn);
+        flagMemEl.classList.toggle("active", Math.abs(state.mem.M || 0) > 1e-12);
+        flagStoEl.classList.toggle("active", stoPending);
+        flagDispEl.textContent = state.dispMode === "NORM" ? "NORM-11" : state.dispMode;
+        flagHistIdxEl.textContent = `HIST ${state.history.length}`;
+        tbAngleEl.textContent = state.angleMode;
+        tbFracEl.textContent = state.displayAsFrac ? "1/2" : "0.5";
+        btnShift.classList.toggle("is-on", shiftOn);
+        btnAlpha.classList.toggle("is-on", alphaOn);
+
+        const expr = state.expr;
+        const c = Math.max(0, Math.min(state.cursor, expr.length));
+        lcdExprEl.textContent = "";
+        const cursorState = { placed: false };
+        lcdExprEl.appendChild(renderMathRange(expr, 0, expr.length, c, cursorState));
+        if (!cursorState.placed) lcdExprEl.appendChild(makeCursorEl());
+        if (c >= expr.length - 1) lcdExprEl.scrollLeft = lcdExprEl.scrollWidth;
+
+        if (hasError) {
+          lcdResultEl.classList.add("error");
+          lcdResultEl.classList.remove("preview");
+          lcdFmtHintEl.textContent = "ERR";
+        } else {
+          lcdResultEl.classList.remove("error");
+          lcdResultEl.classList.toggle("preview", isPreview);
+          lcdResultEl.textContent = state.lastResultValid
+            ? formatDisplayValue(state.lastResult)
+            : "";
+          lcdFmtHintEl.textContent = state.displayAsFrac
+            ? "FRAC"
+            : isPreview
+              ? "LIVE"
+              : "DEC";
+        }
+      }
+
+      function autoCloseParens(raw) {
+        let open = 0;
+        for (let i = 0; i < raw.length; i += 1) {
+          if (raw[i] === "(") open += 1;
+          else if (raw[i] === ")" && open > 0) open -= 1;
+        }
+        return open > 0 ? raw + ")".repeat(open) : raw;
+      }
+
+      function updateLivePreview() {
+        const raw = state.expr.trim();
+        if (!raw) {
+          state.lastResult = 0;
+          state.lastResultValid = true;
+          isPreview = false;
+          hasError = false;
+          return;
+        }
+        try {
+          const val = evaluateExpression(autoCloseParens(raw));
+          if (Number.isFinite(val)) {
+            state.lastResult = val;
+            state.lastResultValid = true;
+            isPreview = true;
+            hasError = false;
+            return;
+          }
+        } catch {
+          // Incomplete expression while typing — stay quiet instead of flashing error
+        }
+        isPreview = true;
+        state.lastResultValid = false;
+        hasError = false;
+      }
+
+      function clearModifiers() {
+        shiftOn = false;
+        alphaOn = false;
+        stoPending = false;
+      }
+
+      function insertText(text, replaceIfJustEval = false) {
+        hasError = false;
+        if (justEvaluated && replaceIfJustEval) {
+          state.expr = "";
+          state.cursor = 0;
+        }
+        justEvaluated = false;
+        const c = Math.max(0, Math.min(state.cursor, state.expr.length));
+        state.expr = state.expr.slice(0, c) + text + state.expr.slice(c);
+        state.cursor = c + text.length;
+        updateLivePreview();
+        saveState();
+        renderLCD();
+      }
+
+      const TEMPLATE_TOKENS = [
+        "nroot(",
+        "logb(",
+        "frac(",
+        "pow(",
+        "sqrt(",
+        "cbrt(",
+        "abs(",
+        "10^(",
+        "e^(",
+        "^(",
+        "asin(",
+        "acos(",
+        "atan(",
+        "sinh(",
+        "sin(",
+        "cos(",
+        "tan(",
+        "log(",
+        "ln(",
+        "gcd(",
+        "lcm(",
+        "int(",
+        "Ans",
+        "nPr",
+        "nCr",
+      ];
+
+      function insertTemplate(open, close = ")", replaceIfJustEval = false) {
+        hasError = false;
+        if (justEvaluated && replaceIfJustEval) {
+          state.expr = "";
+          state.cursor = 0;
+        }
+        justEvaluated = false;
+        const c = Math.max(0, Math.min(state.cursor, state.expr.length));
+        state.expr = state.expr.slice(0, c) + open + close + state.expr.slice(c);
+        state.cursor = c + open.length;
+        updateLivePreview();
+        saveState();
+        renderLCD();
+      }
+
+      function moveCursorLeft() {
+        const c = state.cursor;
+        if (c <= 0) return;
+        const before = state.expr.slice(0, c);
+        const hit = TEMPLATE_TOKENS.find((t) => before.endsWith(t));
+        state.cursor = Math.max(0, c - (hit ? hit.length : 1));
+        renderLCD();
+      }
+
+      function moveCursorRight() {
+        const c = state.cursor;
+        if (c >= state.expr.length) return;
+        const after = state.expr.slice(c);
+        const hit = TEMPLATE_TOKENS.find((t) => after.startsWith(t));
+        state.cursor = Math.min(state.expr.length, c + (hit ? hit.length : 1));
+        renderLCD();
+      }
+
+      function doDelete() {
+        hasError = false;
+        justEvaluated = false;
+        const c = state.cursor;
+        if (c <= 0) return;
+        const before = state.expr.slice(0, c);
+        const after = state.expr.slice(c);
+        const hit = TEMPLATE_TOKENS.find((t) => before.endsWith(t));
+        if (hit) {
+          const delBefore = hit.length;
+          let delAfter = 0;
+          if (
+            (hit === "frac(" || hit === "pow(" || hit === "logb(" || hit === "nroot(") &&
+            after.startsWith(",)")
+          ) {
+            delAfter = 2;
+          } else if (hit.endsWith("(") && after.startsWith(")")) {
+            delAfter = 1;
+          }
+          state.expr = state.expr.slice(0, c - delBefore) + state.expr.slice(c + delAfter);
+          state.cursor = c - delBefore;
+        } else {
+          state.expr = state.expr.slice(0, c - 1) + state.expr.slice(c);
+          state.cursor = c - 1;
+        }
+        updateLivePreview();
+        saveState();
+        renderLCD();
+      }
+
+      function doAllClear() {
+        hasError = false;
+        justEvaluated = false;
+        isPreview = false;
+        histIndex = -1;
+        state.expr = "";
+        state.cursor = 0;
+        state.lastResult = 0;
+        state.lastResultValid = true;
+        state.displayAsFrac = false;
+        clearModifiers();
+        saveState();
+        renderLCD();
+      }
+
+      function doEvaluate() {
+        if (!state.expr.trim()) return;
+        try {
+          const val = evaluateExpression(autoCloseParens(state.expr));
+          state.lastResult = val;
+          state.lastResultValid = true;
+          state.ans = val;
+          state.displayAsFrac = false;
+          hasError = false;
+          isPreview = false;
+          justEvaluated = true;
+          state.history.unshift({
+            expr: state.expr,
+            val,
+            formatted: formatNumber(val),
+            angle: state.angleMode,
+            ts: Date.now(),
+          });
+          if (state.history.length > 60) state.history.length = 60;
+          histIndex = -1;
+          saveState();
+          renderLCD();
+        } catch (err) {
+          hasError = true;
+          isPreview = false;
+          lcdResultEl.textContent = err.message || "Syntax Error";
+          renderLCD();
+        }
+      }
+
+      function toggleSD() {
+        if (!state.lastResultValid) return;
+        const frac = toFraction(state.lastResult);
+        if (!state.displayAsFrac && frac) {
+          state.displayAsFrac = true;
+          showToast(`分數：${frac.n}/${frac.d}`);
+        } else {
+          state.displayAsFrac = false;
+          showToast("小數顯示");
+        }
+        saveState();
+        renderLCD();
+      }
+
+      function cycleAngle() {
+        const order = ["DEG", "RAD", "GRAD"];
+        state.angleMode = order[(order.indexOf(state.angleMode) + 1) % order.length];
+        if (state.expr.trim()) updateLivePreview();
+        saveState();
+        renderLCD();
+        showToast(`角度模式：${state.angleMode}`);
+      }
+
+      function cycleDisp() {
+        const order = ["NORM", "FIX", "SCI"];
+        state.dispMode = order[(order.indexOf(state.dispMode) + 1) % order.length];
+        if (state.expr.trim()) updateLivePreview();
+        saveState();
+        renderLCD();
+        showToast(`顯示格式：${state.dispMode}`);
+      }
+
+      // Wire upper cluster special keys
+      document.getElementById("btnCalc").addEventListener("click", () => {
+        if (shiftOn) openPanel("SOLVE");
+        else openPanel("CONV");
+        clearModifiers();
+        renderLCD();
+      });
+      document.getElementById("btnInt").addEventListener("click", () => {
+        openPanel("SOLVE");
+        clearModifiers();
+        renderLCD();
+      });
+      document.getElementById("btnInv").addEventListener("click", () => {
+        if (shiftOn) insertText("!");
+        else insertPower("(-1)");
+        clearModifiers();
+        renderLCD();
+      });
+      document.getElementById("btnLogBase").addEventListener("click", () => {
+        if (shiftOn) insertTemplate("10^(", ")", true);
+        else insertTemplate("logb(", ",)", true);
+        clearModifiers();
+        renderLCD();
+      });
+      document.getElementById("btnScreenMenu").addEventListener("click", () => openPanel("MENU"));
+
+      // --- Scientific 6x3 pill grid (exact template layout) ---
+      const SQRT_KEY_SVG =
+        '<svg class="sym-key-svg" viewBox="0 0 26 18" fill="none" aria-hidden="true"><path d="M2 10.5H5L8.2 16L12.5 2H24" stroke="#2f3338" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="14.5" y="5" width="7.2" height="11" rx="1.2" fill="#2f3338"/></svg>';
+      const CBRT_LBL_SVG =
+        '<svg width="20" height="12" viewBox="0 0 22 14" fill="none" aria-hidden="true"><text x="1" y="6.5" font-size="7" font-weight="800" fill="#b84220" font-family="sans-serif">3</text><path d="M4.5 8.5H6.5L8.8 12.5L11.8 2H20.5" stroke="#b84220" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.2" y="4.2" width="5.6" height="8.2" rx="1" fill="#b84220"/></svg>';
+      const NRT_LBL_SVG =
+        '<svg width="20" height="12" viewBox="0 0 22 14" fill="none" aria-hidden="true"><rect x="1.5" y="1" width="3.8" height="5.5" rx="0.7" fill="#b84220"/><path d="M4.5 8.5H6.5L8.8 12.5L11.8 2H20.5" stroke="#b84220" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.2" y="4.2" width="5.6" height="8.2" rx="1" fill="#b84220"/></svg>';
+      const MIXED_FRAC_LBL_SVG =
+        '<svg width="16" height="12" viewBox="0 0 18 14" fill="none" aria-hidden="true"><rect x="1.5" y="4" width="4.2" height="6.2" rx="0.7" fill="#b84220"/><rect x="8.8" y="0.8" width="4.2" height="4.8" rx="0.7" fill="#b84220"/><rect x="7.5" y="6.8" width="7" height="1.3" fill="#b84220"/><rect x="8.8" y="9" width="4.2" height="4.6" rx="0.7" fill="#b84220"/></svg>';
+
+      const SCI_KEYS = [
+        {
+          s: "a/b",
+          sHtml: MIXED_FRAC_LBL_SVG,
+          a: "÷R",
+          html: '<span class="sym-frac"><span class="sym-box" style="height:8.5px;width:6px;"></span><span class="sym-bar"></span><span class="sym-box" style="height:8.5px;width:6px;"></span></span>',
+          run: () => insertTemplate("frac(", ",)"),
+        },
+        {
+          s: "∛■",
+          sHtml: CBRT_LBL_SVG,
+          a: "mod",
+          html: SQRT_KEY_SVG,
+          run: (m) => insertTemplate(m.s ? "cbrt(" : "sqrt(", ")", true),
+        },
+        {
+          s: "■³",
+          sHtml: '<span class="lbl-inline"><span class="lbl-box"></span><span style="font-size:7.5px;transform:translateY(-4px);margin-left:1px;">3</span></span>',
+          a: "",
+          html: '<span class="sym-inline"><span class="sym-box"></span><span class="sym-sup">2</span></span>',
+          run: (m) => insertPower(m.s ? "3" : "2"),
+        },
+        {
+          s: "ⁿ√",
+          sHtml: NRT_LBL_SVG,
+          a: "",
+          html: '<span class="sym-inline"><span class="sym-box"></span><span class="sym-box-sup"></span></span>',
+          run: (m) => (m.s ? insertTemplate("nroot(", ",)", true) : insertPower(null)),
+        },
+        {
+          s: "10ⁿ",
+          sHtml: '<span class="lbl-inline">10<span class="lbl-box-sup"></span></span>',
+          a: "",
+          l: "Log",
+          run: (m) => insertTemplate(m.s ? "10^(" : "log(", ")", true),
+        },
+        {
+          s: "eⁿ",
+          sHtml: '<span class="lbl-inline"><i>e</i><span class="lbl-box-sup"></span></span>',
+          a: "t",
+          l: "Ln",
+          run: (m) => insertTemplate(m.s ? "e^(" : "ln(", ")", true),
+        },
+
+        { s: "∠", a: "a", l: "(−)", run: (m) => insertText(m.a ? "A" : "-") },
+        { s: "FACT", a: "b", l: "°'\"", run: (m) => (m.a ? insertText("B") : insertText(m.s ? "!" : "°")) },
+        { s: "|■|", sHtml: '<span class="lbl-abs"><span class="lbl-box"></span></span>', a: "c", l: "hyp", run: (m) => (m.a ? insertText("C") : insertTemplate(m.s ? "abs(" : "sinh(", ")", true)) },
+        { s: "Sin⁻¹", a: "d", l: "Sin", run: (m) => insertText(m.a ? "D" : m.s ? "asin(" : "sin(", true) },
+        { s: "Cos⁻¹", a: "e", l: "Cos", run: (m) => insertText(m.a ? "E" : m.s ? "acos(" : "cos(", true) },
+        { s: "Tan⁻¹", a: "f", l: "Tan", run: (m) => insertText(m.a ? "F" : m.s ? "atan(" : "tan(", true) },
+
+        {
+          s: "STO",
+          a: "CLRv",
+          l: "RCL",
+          run: (m) => {
+            if (m.s) {
+              stoPending = true;
+              showToast("按 A–F / X / Y / M 儲存");
+              renderLCD();
+            } else {
+              insertText("M");
+            }
+          },
+        },
+        { s: "i", a: "Cot", l: "ENG", run: (m) => insertText(m.s ? "×10^" : "×10^") },
+        { s: "%", a: "Cot⁻¹", l: "(", run: (m) => insertText(m.s ? "%" : "(", true) },
+        { s: ",", a: "x", l: ")", run: (m) => insertText(m.a ? "X" : m.s ? "," : ")") },
+        { s: "■→■", sHtml: '<span class="lbl-sd"><span class="lbl-box"></span>⇄<span class="lbl-box"></span></span>', a: "y", l: "S⇔D", run: (m) => (m.a ? insertText("Y") : toggleSD()) },
+        {
+          s: "M-",
+          a: "m",
+          l: "M+",
+          run: (m) => {
+            if (m.a) {
+              insertText("M");
+              return;
+            }
+            if (state.expr.trim()) doEvaluate();
+            state.mem.M = (state.mem.M || 0) + (m.s ? -state.lastResult : state.lastResult);
+            saveState();
+            renderLCD();
+            showToast(`M = ${formatNumber(state.mem.M)}`);
+          },
+        },
+      ];
+
+      // --- Numeric 5x4 pill grid (exact template layout) ---
+      const BS_SVG =
+        '<svg class="sym-bs" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-6-6 6-6z" fill="#fff" stroke="none"/><path d="M12.5 6.5l5 5M17.5 6.5l-5 5" stroke="#c33557" stroke-width="2.1"/></svg>';
+
+      const NUM_KEYS = [
+        { s: "CONST", l: "7", cls: "key-pill key-num", centerLbl: true, run: (m) => (m.s ? openPanel("CONST") : insertText("7", true)) },
+        { s: "CONV", a: "SI", l: "8", cls: "key-pill key-num", run: (m) => (m.s ? openPanel("CONV") : insertText("8", true)) },
+        { s: "Limit", a: "∞", l: "9", cls: "key-pill key-num", run: (m) => insertText("9", true) },
+        { s: "", html: BS_SVG, cls: "key-mag", aria: "退格", run: () => doDelete() },
+        { s: "CLR All", l: "AC", cls: "key-mag", centerLbl: true, run: () => doAllClear() },
+
+        { s: "MATRIX", sHtml: '<span class="lbl-mat">MATRIX<span class="lbl-mat-icon"><i></i><i></i><i></i><i></i></span></span>', l: "4", cls: "key-pill key-num", centerLbl: true, run: (m) => (m.s ? openPanel("MATRIX") : insertText("4", true)) },
+        { s: "VECTOR", l: "5", cls: "key-pill key-num", centerLbl: true, run: (m) => (m.s ? openPanel("VECTOR") : insertText("5", true)) },
+        { s: "FUNC", a: "HELP", l: "6", cls: "key-pill key-num", run: (m) => (m.s ? openPanel("MENU") : insertText("6", true)) },
+        { s: "nPr", a: "GCD", l: "×", cls: "key-op", run: (m) => insertText(m.a ? "gcd(" : m.s ? "nPr" : "×") },
+        { s: "nCr", a: "LCM", l: "÷", cls: "key-op", run: (m) => insertText(m.a ? "lcm(" : m.s ? "nCr" : "÷") },
+
+        { s: "STAT", l: "1", cls: "key-pill key-num", centerLbl: true, run: (m) => (m.s ? openPanel("STAT") : insertText("1", true)) },
+        { s: "CMPLX", l: "2", cls: "key-pill key-num", centerLbl: true, run: (m) => (m.s ? openPanel("CMPLX") : insertText("2", true)) },
+        { s: "DISTR", l: "3", cls: "key-pill key-num", centerLbl: true, run: () => insertText("3", true) },
+        { s: "Pol", a: "Ceil", l: "+", cls: "key-op", run: () => insertText("+") },
+        { s: "Rec", a: "Floor", l: "−", cls: "key-op", run: () => insertText("−") },
+
+        { s: "Copy", a: "Paste", l: "0", cls: "key-pill key-num", run: () => insertText("0", true) },
+        { s: "Ran#", a: "RanInt", l: ".", cls: "key-pill key-num", run: (m) => (m.s ? insertText("Ran", true) : insertText(".", true)) },
+        { s: "π", a: "e", l: "Exp", cls: "key-pill key-num text", run: (m) => (m.a ? insertText("e", true) : m.s ? insertText("π", true) : insertText("×10^")) },
+        { s: "", a: "PreAns", l: "Ans", cls: "key-op text", centerLbl: true, run: () => insertText("Ans", true) },
+        { s: "History", l: "=", cls: "key-op", centerLbl: true, run: (m) => (m.s ? openPanel("HIST") : doEvaluate()) },
+      ];
+
+      function buildKeypad() {
+        const sciGrid = document.getElementById("sciGrid");
+        const numGrid = document.getElementById("numGrid");
+
+        const mkCell = (def, btnCls) => {
+          const cell = document.createElement("div");
+          cell.className = "key-cell";
+
+          const labels = document.createElement("div");
+          labels.className = def.centerLbl ? "key-labels center-only" : "key-labels";
+          if (def.sHtml) {
+            const sSpan = document.createElement("span");
+            sSpan.className = "s";
+            sSpan.innerHTML = def.sHtml;
+            labels.appendChild(sSpan);
+          } else if (def.s) {
+            const sSpan = document.createElement("span");
+            sSpan.className = "s";
+            sSpan.textContent = def.s;
+            labels.appendChild(sSpan);
+          } else if (!def.centerLbl) {
+            labels.appendChild(document.createElement("span"));
+          }
+          if (def.a) {
+            const aSpan = document.createElement("span");
+            aSpan.className = "a";
+            aSpan.textContent = def.a;
+            labels.appendChild(aSpan);
+          }
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `key-btn ${btnCls}`;
+          if (def.aria) btn.setAttribute("aria-label", def.aria);
+          if (def.html) btn.innerHTML = def.html;
+          else btn.textContent = def.l;
+
+          btn.addEventListener("click", () => {
+            if (stoPending && def.a && "abcdefxym".includes(def.a)) {
+              const varKey = def.a.toUpperCase();
+              if (state.expr.trim()) doEvaluate();
+              state.mem[varKey] = state.lastResult;
+              stoPending = false;
+              clearModifiers();
+              saveState();
+              renderLCD();
+              showToast(`已儲存至 ${varKey}`);
+              return;
+            }
+            const mods = { s: shiftOn, a: alphaOn };
+            def.run(mods);
+            if (!stoPending) clearModifiers();
+            renderLCD();
+          });
+
+          cell.appendChild(labels);
+          cell.appendChild(btn);
+          return cell;
+        };
+
+        SCI_KEYS.forEach((k) => sciGrid.appendChild(mkCell(k, "key-pill key-sci")));
+        NUM_KEYS.forEach((k) => numGrid.appendChild(mkCell(k, k.cls)));
+      }
+
+      // --- Control Events ---
+      btnShift.addEventListener("click", () => {
+        shiftOn = !shiftOn;
+        if (shiftOn) alphaOn = false;
+        renderLCD();
+      });
+
+      btnAlpha.addEventListener("click", () => {
+        alphaOn = !alphaOn;
+        if (alphaOn) shiftOn = false;
+        renderLCD();
+      });
+
+      document.querySelectorAll("[data-action]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const act = el.dataset.action;
+          if (act === "cycle-angle") cycleAngle();
+          else if (act === "toggle-sd") toggleSD();
+          else if (act === "nav-left") {
+            moveCursorLeft();
+          } else if (act === "nav-right") {
+            moveCursorRight();
+          } else if (act === "nav-up") {
+            const fracHit = findEnclosingFrac(state.expr, state.cursor);
+            if (fracHit && fracHit.inDen) {
+              state.cursor = fracHit.commaIdx;
+              renderLCD();
+              return;
+            }
+            if (state.history.length === 0) return;
+            histIndex = Math.min(state.history.length - 1, histIndex + 1);
+            const item = state.history[histIndex];
+            state.expr = item.expr;
+            state.cursor = item.expr.length;
+            state.lastResult = item.val;
+            state.lastResultValid = true;
+            state.displayAsFrac = false;
+            hasError = false;
+            isPreview = false;
+            renderLCD();
+          } else if (act === "nav-down") {
+            const fracHit = findEnclosingFrac(state.expr, state.cursor);
+            if (fracHit && !fracHit.inDen) {
+              state.cursor = fracHit.denEnd;
+              renderLCD();
+              return;
+            }
+            if (histIndex <= 0) {
+              histIndex = -1;
+              return;
+            }
+            histIndex -= 1;
+            const item = state.history[histIndex];
+            state.expr = item.expr;
+            state.cursor = item.expr.length;
+            state.lastResult = item.val;
+            state.lastResultValid = true;
+            state.displayAsFrac = false;
+            hasError = false;
+            isPreview = false;
+            renderLCD();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-panel]").forEach((el) => {
+        el.addEventListener("click", () => openPanel(el.dataset.panel));
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (drawerBackdrop.classList.contains("open")) {
+          if (e.key === "Escape") closePanel();
+          return;
+        }
+        if (e.key === "Enter" || e.key === "=") {
+          e.preventDefault();
+          doEvaluate();
+        } else if (e.key === "Backspace") {
+          e.preventDefault();
+          doDelete();
+        } else if (e.key === "Escape") {
+          doAllClear();
+        } else if (e.key === "ArrowLeft") {
+          moveCursorLeft();
+        } else if (e.key === "ArrowRight") {
+          moveCursorRight();
+        } else if (/^[0-9+\-*/().^,!%]$/.test(e.key)) {
+          insertText(e.key === "*" ? "×" : e.key === "/" ? "÷" : e.key);
+        }
+      });
+
+      // --- Advanced Panels ---
+      function closePanel() {
+        drawerBackdrop.classList.remove("open");
+      }
+
+      document.getElementById("drawerClose").addEventListener("click", closePanel);
+      drawerBackdrop.addEventListener("click", (e) => {
+        if (e.target === drawerBackdrop) closePanel();
+      });
+
+      function openPanel(name) {
+        drawerBody.innerHTML = "";
+        drawerBackdrop.classList.add("open");
+        switch (name) {
+          case "MENU":
+            drawerTitle.textContent = "進階功能選單";
+            renderMenuPanel();
+            break;
+          case "HIST":
+            drawerTitle.textContent = "歷史紀錄 (HIST)";
+            renderHistPanel();
+            break;
+          case "CONST":
+            drawerTitle.textContent = "科學常數 (CONST)";
+            renderConstPanel();
+            break;
+          case "CONV":
+            drawerTitle.textContent = "單位換算 (CONV)";
+            renderConvPanel();
+            break;
+          case "SOLVE":
+            drawerTitle.textContent = "方程求解 (SOLVE)";
+            renderSolvePanel();
+            break;
+          case "CMPLX":
+            drawerTitle.textContent = "複數運算 (CMPLX)";
+            renderCmplxPanel();
+            break;
+          case "STAT":
+            drawerTitle.textContent = "統計分析 (STAT)";
+            renderStatPanel();
+            break;
+          case "MATRIX":
+            drawerTitle.textContent = "矩陣運算 (MATRIX)";
+            renderMatrixPanel();
+            break;
+          case "VECTOR":
+            drawerTitle.textContent = "向量運算 (VECTOR)";
+            renderVectorPanel();
+            break;
+          default:
+            closePanel();
+        }
+      }
+
+      function renderMenuPanel() {
+        const grid = document.createElement("div");
+        grid.className = "menu-grid";
+        [
+          ["HIST", "HIST 歷史紀錄", "檢視／載入／清除計算紀錄"],
+          ["CONST", "CONST 科學常數", "c, g, h, G, N_A, R 等常用常數"],
+          ["CONV", "CONV 單位換算", "長度／質量／溫度／能量／壓力"],
+          ["SOLVE", "SOLVE 方程求解", "二次方程與牛頓法求根"],
+          ["CMPLX", "CMPLX 複數運算", "直角／極式與四則運算"],
+          ["STAT", "STAT 統計分析", "平均值、標準差、中位數"],
+          ["MATRIX", "MATRIX 矩陣運算", "2×2 / 3×3 加減乘、行列式、轉置"],
+          ["VECTOR", "VECTOR 向量運算", "內積、外積、模長與夾角"],
+        ].forEach(([key, title, sub]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "menu-tile";
+          const s = document.createElement("strong");
+          s.textContent = title;
+          const p = document.createElement("span");
+          p.textContent = sub;
+          btn.append(s, p);
+          btn.addEventListener("click", () => openPanel(key));
+          grid.appendChild(btn);
+        });
+        const dispRow = document.createElement("div");
+        dispRow.className = "panel-row";
+        const dispBtn = document.createElement("button");
+        dispBtn.type = "button";
+        dispBtn.className = "panel-btn secondary";
+        dispBtn.textContent = `切換顯示格式（目前 ${state.dispMode}）`;
+        dispBtn.addEventListener("click", () => {
+          cycleDisp();
+          dispBtn.textContent = `切換顯示格式（目前 ${state.dispMode}）`;
+        });
+        dispRow.appendChild(dispBtn);
+        drawerBody.append(grid, dispRow);
+      }
+
+      function renderHistPanel() {
+        const bar = document.createElement("div");
+        bar.className = "panel-row";
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "panel-btn danger";
+        clearBtn.textContent = "清空全部";
+        clearBtn.addEventListener("click", () => {
+          state.history = [];
+          saveState();
+          renderLCD();
+          openPanel("HIST");
+        });
+        bar.appendChild(clearBtn);
+        drawerBody.appendChild(bar);
+
+        if (state.history.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "panel-output";
+          empty.textContent = "尚無計算紀錄。";
+          drawerBody.appendChild(empty);
+          return;
+        }
+
+        state.history.forEach((h, idx) => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          const main = document.createElement("div");
+          main.className = "list-item-main";
+          const title = document.createElement("div");
+          title.className = "list-item-title";
+          title.textContent = `${h.expr} = ${h.formatted}`;
+          const sub = document.createElement("div");
+          sub.className = "list-item-sub";
+          sub.textContent = `${h.angle || "DEG"}`;
+          main.appendChild(title);
+          main.appendChild(sub);
+
+          const recall = document.createElement("button");
+          recall.type = "button";
+          recall.className = "panel-btn secondary";
+          recall.textContent = "載入";
+          recall.addEventListener("click", () => {
+            state.expr = h.expr;
+            state.cursor = h.expr.length;
+            state.lastResult = h.val;
+            state.lastResultValid = true;
+            state.displayAsFrac = false;
+            hasError = false;
+            saveState();
+            renderLCD();
+            closePanel();
+          });
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "panel-btn danger";
+          del.textContent = "刪";
+          del.addEventListener("click", () => {
+            state.history.splice(idx, 1);
+            saveState();
+            renderLCD();
+            openPanel("HIST");
+          });
+
+          item.append(main, recall, del);
+          drawerBody.appendChild(item);
+        });
+      }
+
+      function renderConstPanel() {
+        CONSTANTS.forEach((c) => {
+          const item = document.createElement("div");
+          item.className = "list-item";
+          const main = document.createElement("div");
+          main.className = "list-item-main";
+          const title = document.createElement("div");
+          title.className = "list-item-title";
+          title.textContent = `${c.sym} — ${c.name}`;
+          const sub = document.createElement("div");
+          sub.className = "list-item-sub";
+          sub.textContent = `${c.val} ${c.unit}`;
+          main.append(title, sub);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "panel-btn accent";
+          btn.textContent = "插入";
+          btn.addEventListener("click", () => {
+            insertText(c.val, true);
+            closePanel();
+            showToast(`已插入 ${c.sym}`);
+          });
+          item.append(main, btn);
+          drawerBody.appendChild(item);
+        });
+      }
+
+      function convertTemp(val, from, to) {
+        let c = val;
+        if (from === "F") c = ((val - 32) * 5) / 9;
+        else if (from === "K") c = val - 273.15;
+        if (to === "F") return (c * 9) / 5 + 32;
+        if (to === "K") return c + 273.15;
+        return c;
+      }
+
+      function renderConvPanel() {
+        const gRow = document.createElement("div");
+        gRow.className = "panel-row";
+        const gSel = document.createElement("select");
+        gSel.className = "panel-select";
+        Object.keys(CONV_GROUPS).forEach((k) => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = CONV_GROUPS[k].label;
+          if (k === state.conv.group) opt.selected = true;
+          gSel.appendChild(opt);
+        });
+        gRow.appendChild(gSel);
+
+        const valIn = document.createElement("input");
+        valIn.className = "panel-input";
+        valIn.type = "number";
+        valIn.step = "any";
+        valIn.value = state.conv.val;
+        gRow.appendChild(valIn);
+        drawerBody.appendChild(gRow);
+
+        const uRow = document.createElement("div");
+        uRow.className = "panel-row";
+        const fromSel = document.createElement("select");
+        fromSel.className = "panel-select";
+        const toSel = document.createElement("select");
+        toSel.className = "panel-select";
+        const out = document.createElement("div");
+        out.className = "panel-output";
+
+        const populateUnits = () => {
+          const grp = CONV_GROUPS[state.conv.group];
+          const keys = Object.keys(grp.units);
+          if (!keys.includes(state.conv.from)) state.conv.from = keys[0];
+          if (!keys.includes(state.conv.to)) state.conv.to = keys[1] || keys[0];
+          fromSel.innerHTML = "";
+          toSel.innerHTML = "";
+          keys.forEach((u) => {
+            const o1 = document.createElement("option");
+            o1.value = u;
+            o1.textContent = u;
+            if (u === state.conv.from) o1.selected = true;
+            fromSel.appendChild(o1);
+            const o2 = document.createElement("option");
+            o2.value = u;
+            o2.textContent = u;
+            if (u === state.conv.to) o2.selected = true;
+            toSel.appendChild(o2);
+          });
+        };
+
+        const compute = () => {
+          const v = Number(valIn.value);
+          state.conv.val = valIn.value;
+          if (!Number.isFinite(v)) {
+            out.textContent = "請輸入有效數值";
+            return null;
+          }
+          const grp = CONV_GROUPS[state.conv.group];
+          const res =
+            state.conv.group === "temp"
+              ? convertTemp(v, state.conv.from, state.conv.to)
+              : (v * grp.units[state.conv.from]) / grp.units[state.conv.to];
+          out.textContent = `${v} ${state.conv.from} = ${formatNumber(res)} ${state.conv.to}`;
+          saveState();
+          return res;
+        };
+
+        populateUnits();
+        compute();
+
+        gSel.addEventListener("change", () => {
+          state.conv.group = gSel.value;
+          populateUnits();
+          compute();
+        });
+        fromSel.addEventListener("change", () => {
+          state.conv.from = fromSel.value;
+          compute();
+        });
+        toSel.addEventListener("change", () => {
+          state.conv.to = toSel.value;
+          compute();
+        });
+        valIn.addEventListener("input", compute);
+
+        const insBtn = document.createElement("button");
+        insBtn.type = "button";
+        insBtn.className = "panel-btn accent";
+        insBtn.textContent = "插入結果";
+        insBtn.addEventListener("click", () => {
+          const r = compute();
+          if (r !== null) {
+            insertText(formatNumber(r), true);
+            closePanel();
+          }
+        });
+
+        uRow.append(fromSel, document.createTextNode("→"), toSel, insBtn);
+        drawerBody.append(uRow, out);
+      }
+
+      function renderSolvePanel() {
+        const s = state.solve;
+        const modeRow = document.createElement("div");
+        modeRow.className = "panel-row";
+        const mSel = document.createElement("select");
+        mSel.className = "panel-select";
+        [
+          ["quad", "二次方程 ax² + bx + c = 0"],
+          ["newton", "數值求根 f(x) = 0 (牛頓法)"],
+        ].forEach(([val, label]) => {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = label;
+          if (val === s.mode) o.selected = true;
+          mSel.appendChild(o);
+        });
+        modeRow.appendChild(mSel);
+        drawerBody.appendChild(modeRow);
+
+        const body = document.createElement("div");
+        body.className = "panel-card";
+        const out = document.createElement("div");
+        out.className = "panel-output";
+        out.textContent = s.result || "輸入係數或 f(x) 後按下「求解」。";
+
+        const drawMode = () => {
+          body.innerHTML = "";
+          if (s.mode === "quad") {
+            const row = document.createElement("div");
+            row.className = "panel-row";
+            const ia = document.createElement("input");
+            ia.className = "panel-input";
+            ia.placeholder = "a";
+            ia.value = s.a;
+            const ib = document.createElement("input");
+            ib.className = "panel-input";
+            ib.placeholder = "b";
+            ib.value = s.b;
+            const ic = document.createElement("input");
+            ic.className = "panel-input";
+            ic.placeholder = "c";
+            ic.value = s.c;
+            row.append(ia, ib, ic);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "panel-btn accent";
+            btn.textContent = "求解";
+            btn.addEventListener("click", () => {
+              s.a = ia.value;
+              s.b = ib.value;
+              s.c = ic.value;
+              const a = Number(s.a);
+              const b = Number(s.b);
+              const c = Number(s.c);
+              if (![a, b, c].every(Number.isFinite) || a === 0) {
+                s.result = "請輸入有效係數（a ≠ 0）";
+              } else {
+                const disc = b * b - 4 * a * c;
+                if (disc > 0) {
+                  const x1 = (-b + Math.sqrt(disc)) / (2 * a);
+                  const x2 = (-b - Math.sqrt(disc)) / (2 * a);
+                  s.result = `Δ = ${formatNumber(disc)}\nx₁ = ${formatNumber(x1)}\nx₂ = ${formatNumber(x2)}`;
+                } else if (disc === 0) {
+                  const x = -b / (2 * a);
+                  s.result = `Δ = 0（重根）\nx = ${formatNumber(x)}`;
+                } else {
+                  const re = -b / (2 * a);
+                  const im = Math.sqrt(-disc) / (2 * a);
+                  s.result = `Δ = ${formatNumber(disc)}（共軛複根）\nx₁ = ${formatNumber(re)} + ${formatNumber(im)}i\nx₂ = ${formatNumber(re)} - ${formatNumber(im)}i`;
+                }
+              }
+              out.textContent = s.result;
+              saveState();
+            });
+            body.append(row, btn);
+          } else {
+            const row = document.createElement("div");
+            row.className = "panel-row";
+            const fxIn = document.createElement("input");
+            fxIn.className = "panel-input";
+            fxIn.placeholder = "例如 x^2-2";
+            fxIn.value = s.fx;
+            const x0In = document.createElement("input");
+            x0In.className = "panel-input";
+            x0In.placeholder = "初值 x₀";
+            x0In.value = s.x0;
+            row.append(fxIn, x0In);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "panel-btn accent";
+            btn.textContent = "牛頓法求解";
+            btn.addEventListener("click", () => {
+              s.fx = fxIn.value;
+              s.x0 = x0In.value;
+              try {
+                let x = Number(s.x0);
+                if (!Number.isFinite(x)) throw new Error("無效初值");
+                const f = (v) => evaluateExpression(s.fx, { X: v });
+                const h = 1e-7;
+                let converged = false;
+                for (let i = 0; i < 60; i += 1) {
+                  const fx = f(x);
+                  if (Math.abs(fx) < 1e-11) {
+                    converged = true;
+                    break;
+                  }
+                  const dfx = (f(x + h) - f(x - h)) / (2 * h);
+                  if (Math.abs(dfx) < 1e-12) break;
+                  x -= fx / dfx;
+                }
+                const rem = f(x);
+                s.result =
+                  converged || Math.abs(rem) < 1e-6
+                    ? `x ≈ ${formatNumber(x)}\nf(x) = ${formatNumber(rem)}`
+                    : `未收斂（最後 x = ${formatNumber(x)}）`;
+              } catch (err) {
+                s.result = `錯誤：${err.message}`;
+              }
+              out.textContent = s.result;
+              saveState();
+            });
+            body.append(row, btn);
+          }
+        };
+
+        mSel.addEventListener("change", () => {
+          s.mode = mSel.value;
+          saveState();
+          drawMode();
+        });
+
+        drawMode();
+        drawerBody.append(body, out);
+      }
+
+      function renderCmplxPanel() {
+        const cm = state.cmplx;
+        const card = document.createElement("div");
+        card.className = "panel-card";
+
+        const r1 = document.createElement("div");
+        r1.className = "panel-row";
+        const a1 = document.createElement("input");
+        a1.className = "panel-input";
+        a1.value = cm.a1;
+        const b1 = document.createElement("input");
+        b1.className = "panel-input";
+        b1.value = cm.b1;
+        r1.append(document.createTextNode("z₁ ="), a1, document.createTextNode("+"), b1, document.createTextNode("i"));
+
+        const r2 = document.createElement("div");
+        r2.className = "panel-row";
+        const a2 = document.createElement("input");
+        a2.className = "panel-input";
+        a2.value = cm.a2;
+        const b2 = document.createElement("input");
+        b2.className = "panel-input";
+        b2.value = cm.b2;
+        r2.append(document.createTextNode("z₂ ="), a2, document.createTextNode("+"), b2, document.createTextNode("i"));
+
+        const ops = document.createElement("div");
+        ops.className = "panel-row";
+        const out = document.createElement("div");
+        out.className = "panel-output";
+        out.textContent = cm.result || "選擇運算子計算 z₁ 與 z₂。";
+
+        const fmtZ = (re, im) => {
+          const r = Math.hypot(re, im);
+          const ang = fromRad(Math.atan2(im, re), state.angleMode);
+          const sign = im >= 0 ? "+" : "-";
+          return `直角：${formatNumber(re)} ${sign} ${formatNumber(Math.abs(im))}i\n極式：${formatNumber(r)} ∠ ${formatNumber(ang)}° (${state.angleMode})`;
+        };
+
+        const runOp = (op) => {
+          cm.a1 = a1.value;
+          cm.b1 = b1.value;
+          cm.a2 = a2.value;
+          cm.b2 = b2.value;
+          cm.op = op;
+          const x1 = Number(cm.a1);
+          const y1 = Number(cm.b1);
+          const x2 = Number(cm.a2);
+          const y2 = Number(cm.b2);
+          if (![x1, y1, x2, y2].every(Number.isFinite)) {
+            cm.result = "請輸入有效數值";
+          } else if (op === "add") cm.result = fmtZ(x1 + x2, y1 + y2);
+          else if (op === "sub") cm.result = fmtZ(x1 - x2, y1 - y2);
+          else if (op === "mul") cm.result = fmtZ(x1 * x2 - y1 * y2, x1 * y2 + y1 * x2);
+          else if (op === "div") {
+            const d = x2 * x2 + y2 * y2;
+            cm.result = d === 0 ? "除以零錯誤" : fmtZ((x1 * x2 + y1 * y2) / d, (y1 * x2 - x1 * y2) / d);
+          } else if (op === "conj") cm.result = fmtZ(x1, -y1);
+          out.textContent = cm.result;
+          saveState();
+        };
+
+        [
+          ["add", "z₁+z₂"],
+          ["sub", "z₁−z₂"],
+          ["mul", "z₁×z₂"],
+          ["div", "z₁÷z₂"],
+          ["conj", "conj(z₁)"],
+        ].forEach(([op, lbl]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "panel-btn";
+          btn.textContent = lbl;
+          btn.addEventListener("click", () => runOp(op));
+          ops.appendChild(btn);
+        });
+
+        card.append(r1, r2, ops);
+        drawerBody.append(card, out);
+      }
+
+      function renderStatPanel() {
+        const st = state.stat;
+        const card = document.createElement("div");
+        card.className = "panel-card";
+
+        const lbl = document.createElement("div");
+        lbl.textContent = "單變數資料（逗號或空白分隔）：";
+        const ta = document.createElement("textarea");
+        ta.className = "panel-textarea";
+        ta.value = st.data;
+
+        const out = document.createElement("div");
+        out.className = "panel-output";
+        out.textContent = st.result || "輸入數列後按下「計算統計量」。";
+
+        const calcBtn = document.createElement("button");
+        calcBtn.type = "button";
+        calcBtn.className = "panel-btn accent";
+        calcBtn.textContent = "計算單變數統計量";
+        calcBtn.addEventListener("click", () => {
+          st.data = ta.value;
+          const nums = st.data
+            .split(/[\s,;]+/)
+            .map((v) => v.trim())
+            .filter(Boolean)
+            .map(Number)
+            .filter(Number.isFinite);
+          if (nums.length === 0) {
+            st.result = "沒有有效數值";
+          } else {
+            const n = nums.length;
+            const sum = nums.reduce((a, b) => a + b, 0);
+            const mean = sum / n;
+            const varPop = nums.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+            const varSamp = n > 1 ? nums.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) : 0;
+            const sorted = [...nums].sort((a, b) => a - b);
+            const med = (arr) => {
+              const m = Math.floor(arr.length / 2);
+              return arr.length % 2 ? arr[m] : (arr[m - 1] + arr[m]) / 2;
+            };
+            st.result = [
+              `n = ${n}`,
+              `Σx = ${formatNumber(sum)}`,
+              `x̄ = ${formatNumber(mean)}`,
+              `sx = ${formatNumber(Math.sqrt(varSamp))}   σx = ${formatNumber(Math.sqrt(varPop))}`,
+              `min = ${formatNumber(sorted[0])}   Med = ${formatNumber(med(sorted))}   max = ${formatNumber(sorted[n - 1])}`,
+            ].join("\n");
+          }
+          out.textContent = st.result;
+          saveState();
+        });
+
+        card.append(lbl, ta, calcBtn);
+        drawerBody.append(card, out);
+      }
+
+      function renderMatrixPanel() {
+        const mt = state.matrix;
+        const topRow = document.createElement("div");
+        topRow.className = "panel-row";
+        const szSel = document.createElement("select");
+        szSel.className = "panel-select";
+        [2, 3].forEach((n) => {
+          const o = document.createElement("option");
+          o.value = String(n);
+          o.textContent = `${n}×${n} 矩陣`;
+          if (n === mt.size) o.selected = true;
+          szSel.appendChild(o);
+        });
+        topRow.appendChild(szSel);
+        drawerBody.appendChild(topRow);
+
+        const wrap = document.createElement("div");
+        wrap.className = "panel-card";
+        const out = document.createElement("div");
+        out.className = "panel-output";
+        out.textContent = mt.result || "輸入元素後點選矩陣運算。";
+
+        const readMat = (arr, n) => {
+          const m = [];
+          for (let r = 0; r < n; r += 1) {
+            const row = [];
+            for (let c = 0; c < n; c += 1) row.push(Number(arr[r * 3 + c] || 0));
+            m.push(row);
+          }
+          return m;
+        };
+
+        const det = (m) => {
+          if (m.length === 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0];
+          return (
+            m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+            m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+            m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+          );
+        };
+
+        const fmtMat = (m) => m.map((r) => `[ ${r.map(formatNumber).join(",  ")} ]`).join("\n");
+
+        const drawGrids = () => {
+          wrap.innerHTML = "";
+          const n = mt.size;
+          const makeGrid = (label, key) => {
+            const lbl = document.createElement("div");
+            lbl.textContent = label;
+            lbl.style.fontWeight = "700";
+            const grid = document.createElement("div");
+            grid.className = "matrix-grid";
+            grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+            for (let r = 0; r < n; r += 1) {
+              for (let c = 0; c < n; c += 1) {
+                const inp = document.createElement("input");
+                inp.type = "number";
+                inp.step = "any";
+                inp.value = String(mt[key][r * 3 + c] ?? 0);
+                inp.addEventListener("input", () => {
+                  mt[key][r * 3 + c] = Number(inp.value);
+                  saveState();
+                });
+                grid.appendChild(inp);
+              }
+            }
+            wrap.append(lbl, grid);
+          };
+
+          makeGrid("矩陣 A", "a");
+          makeGrid("矩陣 B", "b");
+
+          const ops = document.createElement("div");
+          ops.className = "panel-row";
+          [
+            ["add", "A+B"],
+            ["sub", "A−B"],
+            ["mul", "A×B"],
+            ["det", "det(A)"],
+            ["tr", "Aᵀ"],
+          ].forEach(([op, lbl]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "panel-btn";
+            btn.textContent = lbl;
+            btn.addEventListener("click", () => {
+              const A = readMat(mt.a, n);
+              const B = readMat(mt.b, n);
+              if (op === "add") {
+                mt.result = fmtMat(A.map((r, i) => r.map((v, j) => v + B[i][j])));
+              } else if (op === "sub") {
+                mt.result = fmtMat(A.map((r, i) => r.map((v, j) => v - B[i][j])));
+              } else if (op === "mul") {
+                const C = Array.from({ length: n }, () => Array(n).fill(0));
+                for (let i = 0; i < n; i += 1) {
+                  for (let j = 0; j < n; j += 1) {
+                    for (let k = 0; k < n; k += 1) C[i][j] += A[i][k] * B[k][j];
+                  }
+                }
+                mt.result = fmtMat(C);
+              } else if (op === "det") {
+                mt.result = `det(A) = ${formatNumber(det(A))}`;
+              } else if (op === "tr") {
+                mt.result = fmtMat(A[0].map((_, j) => A.map((row) => row[j])));
+              }
+              out.textContent = mt.result;
+              saveState();
+            });
+            ops.appendChild(btn);
+          });
+          wrap.appendChild(ops);
+        };
+
+        szSel.addEventListener("change", () => {
+          mt.size = Number(szSel.value);
+          saveState();
+          drawGrids();
+        });
+
+        drawGrids();
+        drawerBody.append(wrap, out);
+      }
+
+      function renderVectorPanel() {
+        const vc = state.vector;
+        const card = document.createElement("div");
+        card.className = "panel-card";
+        const out = document.createElement("div");
+        out.className = "panel-output";
+        out.textContent = vc.result || "輸入 3D 向量 A 與 B 後選擇運算。";
+
+        const makeRow = (label, key) => {
+          const r = document.createElement("div");
+          r.className = "panel-row";
+          const lbl = document.createElement("span");
+          lbl.textContent = `${label} =`;
+          lbl.style.fontWeight = "700";
+          r.appendChild(lbl);
+          [0, 1, 2].forEach((i) => {
+            const inp = document.createElement("input");
+            inp.className = "panel-input";
+            inp.type = "number";
+            inp.step = "any";
+            inp.value = String(vc[key][i] ?? 0);
+            inp.addEventListener("input", () => {
+              vc[key][i] = Number(inp.value);
+              saveState();
+            });
+            r.appendChild(inp);
+          });
+          return r;
+        };
+
+        const ops = document.createElement("div");
+        ops.className = "panel-row";
+        [
+          ["add", "A+B"],
+          ["sub", "A−B"],
+          ["dot", "A·B"],
+          ["cross", "A×B"],
+          ["mag", "|A|,|B|,θ"],
+        ].forEach(([op, lbl]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "panel-btn";
+          btn.textContent = lbl;
+          btn.addEventListener("click", () => {
+            const a = vc.a.map(Number);
+            const b = vc.b.map(Number);
+            if (op === "add") {
+              vc.result = `A + B = (${a.map((v, i) => formatNumber(v + b[i])).join(", ")})`;
+            } else if (op === "sub") {
+              vc.result = `A − B = (${a.map((v, i) => formatNumber(v - b[i])).join(", ")})`;
+            } else if (op === "dot") {
+              const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+              vc.result = `A · B = ${formatNumber(d)}`;
+            } else if (op === "cross") {
+              const cx = a[1] * b[2] - a[2] * b[1];
+              const cy = a[2] * b[0] - a[0] * b[2];
+              const cz = a[0] * b[1] - a[1] * b[0];
+              vc.result = `A × B = (${formatNumber(cx)}, ${formatNumber(cy)}, ${formatNumber(cz)})`;
+            } else if (op === "mag") {
+              const ma = Math.hypot(a[0], a[1], a[2]);
+              const mb = Math.hypot(b[0], b[1], b[2]);
+              const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+              const cosT = ma * mb > 0 ? Math.max(-1, Math.min(1, dot / (ma * mb))) : 0;
+              const ang = fromRad(Math.acos(cosT), state.angleMode);
+              vc.result = `|A| = ${formatNumber(ma)}\n|B| = ${formatNumber(mb)}\n夾角 θ = ${formatNumber(ang)} (${state.angleMode})`;
+            }
+            out.textContent = vc.result;
+            saveState();
+          });
+          ops.appendChild(btn);
+        });
+
+        card.append(makeRow("A", "a"), makeRow("B", "b"), ops);
+        drawerBody.append(card, out);
+      }
+
+      buildKeypad();
+      renderLCD();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+            // Silent fail on unsupported environments
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

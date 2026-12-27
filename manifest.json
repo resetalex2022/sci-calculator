@@ -1,0 +1,25 @@
+{
+  "name": "fx-991 科學計算機",
+  "short_name": "fx-991",
+  "description": "可完全離線運作的工程與科學計算機 PWA（Casio fx-991 介面配置）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9ebee",
+  "theme_color": "#d9dde2",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
