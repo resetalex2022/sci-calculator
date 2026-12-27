@@ -1249,6 +1249,115 @@
       color: #5e6673;
     }
 
+    .fmt-card {
+      background: #ffffff;
+      border: 1.5px solid #d5dbe4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .fmt-card.active {
+      border-color: var(--alpha);
+      background: #f3f7ff;
+    }
+
+    .fmt-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fmt-radio-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1f2328;
+    }
+
+    .fmt-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #8a919b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .fmt-card.active .fmt-radio {
+      border-color: var(--alpha);
+    }
+
+    .fmt-card.active .fmt-radio::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--alpha);
+    }
+
+    .fmt-code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #555c66;
+    }
+
+    .fmt-preview {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 500;
+      color: #16181c;
+      letter-spacing: 0.01em;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 2px 0;
+    }
+
+    .fmt-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .fmt-step-btn {
+      width: 30px;
+      height: 28px;
+      border-radius: 8px;
+      background: #e9edf3;
+      border: 1px solid #cbd2dc;
+      font-size: 16px;
+      font-weight: 700;
+      color: #252930;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fmt-slider {
+      flex: 1 1 auto;
+      accent-color: var(--alpha);
+    }
+
+    .fmt-digits-val {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 24px;
+      text-align: right;
+      color: #23272e;
+    }
+
     .toast {
       position: absolute;
       top: 22px;
@@ -1283,7 +1392,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.7</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.10</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -1476,7 +1585,7 @@
         displayAsFrac: false,
         angleMode: "DEG",
         dispMode: "NORM",
-        fixDigits: 4,
+        fixDigits: 11,
         mem: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 },
         history: [],
         cmplx: { a1: "3", b1: "4", a2: "1", b2: "-2", op: "add", result: "" },
@@ -2042,20 +2151,105 @@
         return null;
       }
 
-      function formatNumber(n) {
+      const SI_PREFIXES = [
+        { exp: 15, sym: "P" },
+        { exp: 12, sym: "T" },
+        { exp: 9, sym: "G" },
+        { exp: 6, sym: "M" },
+        { exp: 3, sym: "k" },
+        { exp: 0, sym: "" },
+        { exp: -3, sym: "m" },
+        { exp: -6, sym: "μ" },
+        { exp: -9, sym: "n" },
+        { exp: -12, sym: "p" },
+        { exp: -15, sym: "f" },
+      ];
+
+      function formatEngParts(n, digits, mode) {
+        if (n === 0) return { mantissa: "0", exp: 0, prefix: "" };
+        const sign = n < 0 ? "−" : "";
+        const abs = Math.abs(n);
+        const rawExp = Math.floor(Math.log10(abs));
+        if (mode === "SCI") {
+          const mant = (abs / Math.pow(10, rawExp)).toFixed(Math.max(0, Math.min(digits, 12))).replace(/\.?0+$/, "");
+          return { mantissa: sign + mant, exp: rawExp, prefix: "" };
+        }
+        const engExp = Math.floor(rawExp / 3) * 3;
+        const scaled = abs / Math.pow(10, engExp);
+        const mant = scaled.toPrecision(Math.max(1, Math.min(digits + 1, 14))).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+        const siHit = SI_PREFIXES.find((p) => p.exp === engExp);
+        return {
+          mantissa: sign + mant,
+          exp: engExp,
+          prefix: mode === "SI" && siHit ? siHit.sym : null,
+        };
+      }
+
+      function formatNumberWithMode(n, mode, digits) {
         if (n === COMPLEX_INF_MARKER) return "∞̃";
         if (n === Infinity) return "∞";
         if (n === -Infinity) return "−∞";
         if (!Number.isFinite(n)) return "Math Error";
         const clean = Math.abs(n) < 1e-12 ? 0 : n;
-        if (state.dispMode === "FIX") return clean.toFixed(state.fixDigits);
-        if (state.dispMode === "SCI") return clean.toExponential(6).replace(/\.?0+e/, "e");
+        const d = Math.max(0, Math.min(15, Number.isFinite(digits) ? digits : 11));
+        if (mode === "FIX") return clean.toFixed(d);
+        if (mode === "SCI") {
+          const p = formatEngParts(clean, d, "SCI");
+          return p.exp === 0 ? p.mantissa : `${p.mantissa}×10^${p.exp}`;
+        }
+        if (mode === "ENG") {
+          const p = formatEngParts(clean, d, "ENG");
+          return p.exp === 0 ? p.mantissa : `${p.mantissa}×10^${p.exp}`;
+        }
+        if (mode === "SI") {
+          const p = formatEngParts(clean, d, "SI");
+          if (p.prefix !== null) return `${p.mantissa}${p.prefix}`;
+          return p.exp === 0 ? p.mantissa : `${p.mantissa}×10^${p.exp}`;
+        }
         if (clean === 0) return "0";
         const abs = Math.abs(clean);
-        if (abs >= 1e10 || abs < 1e-6) {
-          return clean.toPrecision(10).replace(/\.?0+(?=e)/, "");
+        if (abs >= 1e11 || abs < 1e-6) {
+          return clean.toPrecision(Math.max(2, Math.min(d + 1, 12))).replace(/\.?0+(?=e)/, "");
         }
-        return String(Number(clean.toPrecision(12)));
+        const sig = Math.max(1, Math.min(d + 1, 14));
+        return String(Number(clean.toPrecision(sig)));
+      }
+
+      function makeFormattedResultEl(n, mode, digits) {
+        const span = document.createElement("span");
+        span.className = "sym-inline";
+        if (n === COMPLEX_INF_MARKER) {
+          span.appendChild(makeComplexInfEl());
+          return span;
+        }
+        if (!Number.isFinite(n)) {
+          span.textContent = formatNumberWithMode(n, mode, digits);
+          return span;
+        }
+        if (mode === "SCI" || mode === "ENG" || mode === "SI") {
+          const clean = Math.abs(n) < 1e-12 ? 0 : n;
+          const p = formatEngParts(clean, digits, mode);
+          if (mode === "SI" && p.prefix !== null) {
+            span.textContent = `${p.mantissa}${p.prefix}`;
+            return span;
+          }
+          if (p.exp === 0) {
+            span.textContent = p.mantissa;
+            return span;
+          }
+          span.appendChild(document.createTextNode(`${p.mantissa}×10`));
+          const sup = document.createElement("span");
+          sup.className = "math-sup";
+          sup.textContent = String(p.exp);
+          span.appendChild(sup);
+          return span;
+        }
+        span.textContent = formatNumberWithMode(n, mode, digits);
+        return span;
+      }
+
+      function formatNumber(n) {
+        return formatNumberWithMode(n, state.dispMode, state.fixDigits);
       }
 
       function formatDisplayValue(n) {
@@ -2596,7 +2790,10 @@
         flagAlphaEl.classList.toggle("active", alphaOn);
         flagMemEl.classList.toggle("active", Math.abs(state.mem.M || 0) > 1e-12);
         flagStoEl.classList.toggle("active", stoPending);
-        flagDispEl.textContent = state.dispMode === "NORM" ? "NORM-11" : state.dispMode;
+        flagDispEl.textContent =
+          state.dispMode === "NORM"
+            ? `NORM-${state.fixDigits}`
+            : `${state.dispMode}-${state.fixDigits}`;
         flagHistIdxEl.textContent = `HIST ${state.history.length}`;
         tbAngleEl.textContent = state.angleMode;
         tbFracEl.textContent = state.displayAsFrac ? "1/2" : "0.5";
@@ -2623,8 +2820,12 @@
           } else if (state.lastResult === COMPLEX_INF_MARKER) {
             lcdResultEl.textContent = "";
             lcdResultEl.appendChild(makeComplexInfEl());
+          } else if (state.displayAsFrac && toFraction(state.lastResult)) {
+            const frac = toFraction(state.lastResult);
+            lcdResultEl.textContent = `${frac.n}/${frac.d}`;
           } else {
-            lcdResultEl.textContent = formatDisplayValue(state.lastResult);
+            lcdResultEl.textContent = "";
+            lcdResultEl.appendChild(makeFormattedResultEl(state.lastResult, state.dispMode, state.fixDigits));
           }
           lcdFmtHintEl.textContent = state.displayAsFrac
             ? "FRAC"
@@ -2879,7 +3080,7 @@
       }
 
       function cycleDisp() {
-        const order = ["NORM", "FIX", "SCI"];
+        const order = ["NORM", "FIX", "SCI", "ENG", "SI"];
         state.dispMode = order[(order.indexOf(state.dispMode) + 1) % order.length];
         if (state.expr.trim()) updateLivePreview();
         saveState();
@@ -2988,7 +3189,7 @@
             }
           },
         },
-        { s: "i", a: "Cot", l: "ENG", run: (m) => (m.a ? insertText("cot(", true) : insertText("×10^")) },
+        { s: "i", a: "Cot", l: "ENG", run: (m) => (m.a ? insertText("cot(", true) : openPanel("FORMAT")) },
         { s: "%", a: "Cot⁻¹", l: "(", run: (m) => (m.a ? insertText("acot(", true) : insertText(m.s ? "%" : "(", true)) },
         { s: ",", a: "x", l: ")", run: (m) => insertText(m.a ? "X" : m.s ? "," : ")") },
         { s: "■→■", sHtml: '<span class="lbl-sd"><span class="lbl-box"></span>⇄<span class="lbl-box"></span></span>', a: "y", l: "S⇔D", run: (m) => (m.a ? insertText("Y") : toggleSD()) },
@@ -3279,6 +3480,10 @@
             drawerTitle.textContent = "進階功能選單";
             renderMenuPanel();
             break;
+          case "FORMAT":
+            drawerTitle.textContent = "小數顯示格式";
+            renderFormatPanel();
+            break;
           case "HIST":
             drawerTitle.textContent = "歷史紀錄 (HIST)";
             renderHistPanel();
@@ -3352,6 +3557,99 @@
         });
         dispRow.appendChild(dispBtn);
         drawerBody.append(grid, dispRow);
+      }
+
+      function renderFormatPanel() {
+        const sample =
+          state.lastResultValid &&
+          typeof state.lastResult === "number" &&
+          Number.isFinite(state.lastResult) &&
+          state.lastResult !== 0
+            ? state.lastResult
+            : 31415.92653589793;
+
+        const modes = [
+          { id: "NORM", name: "一般模式", code: "NORM" },
+          { id: "FIX", name: "固定模式（指定小數位數）", code: "FIX" },
+          { id: "SCI", name: "科學記號模式", code: "SCI" },
+          { id: "ENG", name: "工程模式", code: "ENG" },
+          { id: "SI", name: "工程 SI 模式", code: "ENG(SI)" },
+        ];
+
+        const draw = () => {
+          drawerBody.innerHTML = "";
+          modes.forEach((m) => {
+            const card = document.createElement("div");
+            card.className = `fmt-card${state.dispMode === m.id ? " active" : ""}`;
+
+            const head = document.createElement("div");
+            head.className = "fmt-card-head";
+            const left = document.createElement("div");
+            left.className = "fmt-radio-wrap";
+            const radio = document.createElement("span");
+            radio.className = "fmt-radio";
+            left.append(radio, document.createTextNode(m.name));
+            const code = document.createElement("span");
+            code.className = "fmt-code";
+            code.textContent = m.code;
+            head.append(left, code);
+
+            const prev = document.createElement("div");
+            prev.className = "fmt-preview";
+            prev.appendChild(makeFormattedResultEl(sample, m.id, state.fixDigits));
+
+            card.append(head, prev);
+            card.addEventListener("click", (e) => {
+              if (e.target.closest(".fmt-slider-row")) return;
+              state.dispMode = m.id;
+              state.displayAsFrac = false;
+              saveState();
+              renderLCD();
+              draw();
+            });
+
+            if (m.id === "NORM" || m.id === state.dispMode) {
+              const sRow = document.createElement("div");
+              sRow.className = "fmt-slider-row";
+              const minus = document.createElement("button");
+              minus.type = "button";
+              minus.className = "fmt-step-btn";
+              minus.textContent = "−";
+              const slider = document.createElement("input");
+              slider.type = "range";
+              slider.className = "fmt-slider";
+              slider.min = "0";
+              slider.max = "12";
+              slider.step = "1";
+              slider.value = String(Math.max(0, Math.min(12, state.fixDigits)));
+              const plus = document.createElement("button");
+              plus.type = "button";
+              plus.className = "fmt-step-btn";
+              plus.textContent = "+";
+              const valLbl = document.createElement("span");
+              valLbl.className = "fmt-digits-val";
+              valLbl.textContent = String(state.fixDigits);
+
+              const setDigits = (d) => {
+                state.fixDigits = Math.max(0, Math.min(12, d));
+                saveState();
+                renderLCD();
+                draw();
+              };
+
+              minus.addEventListener("click", () => setDigits(state.fixDigits - 1));
+              plus.addEventListener("click", () => setDigits(state.fixDigits + 1));
+              slider.addEventListener("input", () => setDigits(Number(slider.value)));
+
+              sRow.append(document.createTextNode("位數"), minus, slider, plus, valLbl);
+              if (m.id === state.dispMode) card.appendChild(sRow);
+            }
+
+            drawerBody.appendChild(card);
+          });
+        };
+
+        draw();
       }
 
       function renderHistPanel() {
