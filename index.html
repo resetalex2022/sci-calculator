@@ -219,6 +219,14 @@
       align-items: center;
       color: var(--screen-ink);
       scrollbar-width: none;
+      cursor: text;
+      touch-action: pan-x;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .expr-ch {
+      display: inline-block;
     }
 
     .lcd-expr::-webkit-scrollbar {
@@ -2133,6 +2141,7 @@
             if (numStart === numEnd) {
               const box = document.createElement("span");
               box.className = "math-box";
+              box.dataset.pos = String(numEnd);
               numEl.appendChild(box);
               if (!cursorState.placed && cursor > i && cursor <= numEnd) {
                 numEl.appendChild(makeCursorEl());
@@ -2154,6 +2163,7 @@
             if (denStart === denEnd) {
               const box = document.createElement("span");
               box.className = "math-box";
+              box.dataset.pos = String(denEnd);
               denEl.appendChild(box);
               if (commaIdx !== -1 && !cursorState.placed && cursor >= denStart && cursor <= denEnd) {
                 denEl.appendChild(makeCursorEl());
@@ -2190,6 +2200,7 @@
             if (bStart === bEnd) {
               const box = document.createElement("span");
               box.className = "math-box";
+              box.dataset.pos = String(bEnd);
               wrap.appendChild(box);
               if (!cursorState.placed && cursor > i && cursor <= bEnd) {
                 wrap.appendChild(makeCursorEl());
@@ -2208,6 +2219,7 @@
             if (eStart === eEnd) {
               const box = document.createElement("span");
               box.className = "math-box math-box-sup";
+              box.dataset.pos = String(eEnd);
               sup.appendChild(box);
               if (commaIdx !== -1 && !cursorState.placed && cursor >= eStart && cursor <= eEnd) {
                 sup.appendChild(makeCursorEl());
@@ -2248,6 +2260,7 @@
             if (bStart === bEnd) {
               const box = document.createElement("span");
               box.className = "math-box math-box-sub";
+              box.dataset.pos = String(bEnd);
               sub.appendChild(box);
               if (!cursorState.placed && cursor > i && cursor <= bEnd) {
                 sub.appendChild(makeCursorEl());
@@ -2265,6 +2278,7 @@
             if (aStart === aEnd) {
               const box = document.createElement("span");
               box.className = "math-box";
+              box.dataset.pos = String(aEnd);
               wrap.appendChild(box);
               if (commaIdx !== -1 && !cursorState.placed && cursor >= aStart && cursor <= aEnd) {
                 wrap.appendChild(makeCursorEl());
@@ -2302,6 +2316,7 @@
             if (nStart === nEnd) {
               const box = document.createElement("span");
               box.className = "math-box math-box-sup";
+              box.dataset.pos = String(nEnd);
               idxWrap.appendChild(box);
               if (!cursorState.placed && cursor > i && cursor <= nEnd) {
                 idxWrap.appendChild(makeCursorEl());
@@ -2322,6 +2337,7 @@
             if (xStart === xEnd) {
               const box = document.createElement("span");
               box.className = "math-box";
+              box.dataset.pos = String(xEnd);
               body.appendChild(box);
               if (commaIdx !== -1 && !cursorState.placed && cursor >= xStart && cursor <= xEnd) {
                 body.appendChild(makeCursorEl());
@@ -2358,6 +2374,7 @@
               if (innerStart === innerEnd) {
                 const box = document.createElement("span");
                 box.className = "math-box";
+                box.dataset.pos = String(innerEnd);
                 absEl.appendChild(box);
                 if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
                   absEl.appendChild(makeCursorEl());
@@ -2386,6 +2403,7 @@
               if (innerStart === innerEnd) {
                 const box = document.createElement("span");
                 box.className = "math-box";
+                box.dataset.pos = String(innerEnd);
                 body.appendChild(box);
                 if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
                   body.appendChild(makeCursorEl());
@@ -2418,6 +2436,7 @@
               if (innerStart === innerEnd) {
                 const box = document.createElement("span");
                 box.className = "math-box math-box-sup";
+                box.dataset.pos = String(innerEnd);
                 sup.appendChild(box);
                 if (!cursorState.placed && cursor > i && cursor <= innerEnd) {
                   sup.appendChild(makeCursorEl());
@@ -2453,7 +2472,11 @@
             }
           }
 
-          frag.appendChild(document.createTextNode(expr[i]));
+          const chSpan = document.createElement("span");
+          chSpan.className = "expr-ch";
+          chSpan.dataset.pos = String(i);
+          chSpan.textContent = expr[i];
+          frag.appendChild(chSpan);
           i += 1;
         }
 
@@ -2951,6 +2974,71 @@
         alphaOn = !alphaOn;
         if (alphaOn) shiftOn = false;
         renderLCD();
+      });
+
+      // Touch / click directly on expression to move cursor
+      lcdExprEl.addEventListener("pointerdown", (e) => {
+        if (!state.expr) return;
+        const targets = [...lcdExprEl.querySelectorAll(".expr-ch, .math-box[data-pos]")];
+        if (targets.length === 0) return;
+
+        const px = e.clientX;
+        const py = e.clientY;
+        let hitTarget = null;
+        for (const el of targets) {
+          const r = el.getBoundingClientRect();
+          if (px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) {
+            hitTarget = el;
+            break;
+          }
+        }
+
+        const applyPosFromEl = (el) => {
+          if (el.classList.contains("math-box")) {
+            return Number(el.dataset.pos);
+          }
+          const pos = Number(el.dataset.pos);
+          const r = el.getBoundingClientRect();
+          return px < r.left + r.width / 2 ? pos : pos + 1;
+        };
+
+        let newPos;
+        if (hitTarget) {
+          newPos = applyPosFromEl(hitTarget);
+        } else {
+          // Check if tapped cleanly to the right or left of the entire expression
+          const exprRect = lcdExprEl.getBoundingClientRect();
+          let maxRight = -Infinity;
+          let minLeft = Infinity;
+          let bestEl = null;
+          let bestDist = Infinity;
+          for (const el of targets) {
+            const r = el.getBoundingClientRect();
+            if (r.right > maxRight) maxRight = r.right;
+            if (r.left < minLeft) minLeft = r.left;
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const dx = px - cx;
+            const dy = py - cy;
+            const d = Math.hypot(dx, dy);
+            if (d < bestDist) {
+              bestDist = d;
+              bestEl = el;
+            }
+          }
+          if (px > maxRight + 10 && py >= exprRect.top && py <= exprRect.bottom) {
+            newPos = state.expr.length;
+          } else if (px < minLeft - 10 && py >= exprRect.top && py <= exprRect.bottom) {
+            newPos = 0;
+          } else if (bestEl) {
+            newPos = applyPosFromEl(bestEl);
+          }
+        }
+
+        if (Number.isInteger(newPos)) {
+          state.cursor = Math.max(0, Math.min(state.expr.length, newPos));
+          renderLCD();
+        }
       });
 
       document.querySelectorAll("[data-action]").forEach((el) => {
