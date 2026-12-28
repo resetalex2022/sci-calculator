@@ -1,0 +1,5 @@
+# Local dev / helper files (exclude from GitHub Pages deploy)
+make-icons.py
+GEMINI.md
+deploy.sh
+.DS_Store

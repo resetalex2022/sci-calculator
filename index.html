@@ -1392,7 +1392,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.10</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.11</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -2991,6 +2991,95 @@
         renderLCD();
       }
 
+      function toggleSign() {
+        hasError = false;
+        if (justEvaluated) {
+          justEvaluated = false;
+          if (state.lastResultValid && typeof state.lastResult === "number" && Number.isFinite(state.lastResult)) {
+            const neg = state.lastResult === 0 ? "-0" : formatNumber(-state.lastResult);
+            state.expr = neg.replace(/−/g, "-");
+            state.cursor = state.expr.length;
+            updateLivePreview();
+            saveState();
+            renderLCD();
+            return;
+          }
+        }
+        const expr = state.expr;
+        const c = Math.max(0, Math.min(state.cursor, expr.length));
+        const before = expr.slice(0, c);
+        const after = expr.slice(c);
+
+        // Empty or cursor at start: toggle leading '-'
+        if (c === 0) {
+          if (after.startsWith("-") || after.startsWith("−")) {
+            state.expr = after.slice(1);
+          } else {
+            state.expr = "-" + after;
+            state.cursor = 1;
+          }
+          updateLivePreview();
+          saveState();
+          renderLCD();
+          return;
+        }
+
+        // Find start of numeric / constant token immediately before cursor
+        let numStart = c;
+        if (before.endsWith("Ans")) {
+          numStart = c - 3;
+        } else if (/[πeABCDEFXYM]$/.test(before)) {
+          numStart = c - 1;
+        } else {
+          while (numStart > 0 && /[\d.]/.test(before[numStart - 1])) {
+            numStart -= 1;
+          }
+        }
+
+        const isUnaryPos = (idx) => {
+          if (idx <= 0) return true;
+          const prev = before[idx - 1];
+          return "(,+−-×÷*/^".includes(prev);
+        };
+
+        if (numStart < c) {
+          const prevCh = numStart > 0 ? before[numStart - 1] : "";
+          if ((prevCh === "-" || prevCh === "−") && isUnaryPos(numStart - 1)) {
+            // Remove existing unary minus: -5 -> 5, 2×-5 -> 2×5
+            state.expr = before.slice(0, numStart - 1) + before.slice(numStart) + after;
+            state.cursor = c - 1;
+          } else if (prevCh === "+") {
+            // Natural binary sign flip: 3+5 -> 3−5
+            state.expr = before.slice(0, numStart - 1) + "−" + before.slice(numStart) + after;
+          } else if ((prevCh === "-" || prevCh === "−") && numStart - 1 > 0 && !isUnaryPos(numStart - 1)) {
+            // Natural binary sign flip: 3−5 -> 3+5
+            state.expr = before.slice(0, numStart - 1) + "+" + before.slice(numStart) + after;
+          } else {
+            // Insert unary minus before operand: 5 -> -5, 2×5 -> 2×-5
+            state.expr = before.slice(0, numStart) + "-" + before.slice(numStart) + after;
+            state.cursor = c + 1;
+          }
+        } else {
+          // Cursor right after operator/paren/minus
+          const lastCh = before[c - 1];
+          if ((lastCh === "-" || lastCh === "−") && isUnaryPos(c - 1)) {
+            state.expr = before.slice(0, c - 1) + after;
+            state.cursor = c - 1;
+          } else if (lastCh === "+") {
+            state.expr = before.slice(0, c - 1) + "−" + after;
+          } else if ((lastCh === "-" || lastCh === "−") && c - 1 > 0 && !isUnaryPos(c - 1)) {
+            state.expr = before.slice(0, c - 1) + "+" + after;
+          } else {
+            state.expr = before + "-" + after;
+            state.cursor = c + 1;
+          }
+        }
+
+        updateLivePreview();
+        saveState();
+        renderLCD();
+      }
+
       function doAllClear() {
         hasError = false;
         justEvaluated = false;
@@ -3168,7 +3257,7 @@
           run: (m) => insertTemplate(m.s ? "e^(" : "ln(", ")", true),
         },
 
-        { s: "∠", a: "a", l: "(−)", run: (m) => insertText(m.a ? "A" : "-") },
+        { s: "∠", a: "a", l: "(−)", run: (m) => (m.a ? insertText("A") : toggleSign()) },
         { s: "FACT", a: "b", l: "°'\"", run: (m) => (m.a ? insertText("B") : insertText(m.s ? "!" : "°")) },
         { s: "|■|", sHtml: '<span class="lbl-abs"><span class="lbl-box"></span></span>', a: "c", l: "hyp", run: (m) => (m.a ? insertText("C") : insertTemplate(m.s ? "abs(" : "sinh(", ")", true)) },
         { s: "Sin⁻¹", a: "d", l: "Sin", run: (m) => insertText(m.a ? "D" : m.s ? "asin(" : "sin(", true) },
