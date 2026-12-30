@@ -488,6 +488,11 @@
       justify-content: center;
       white-space: nowrap;
       padding: 0 4px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
     }
 
     .tb-btn:active,
@@ -569,6 +574,11 @@
       font-size: 13px;
       color: #55595f;
       line-height: 1;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
     }
 
     .dpad-btn:active,
@@ -723,27 +733,6 @@
       opacity: 0.001;
       z-index: 1;
       overflow: hidden;
-    }
-
-    .native-switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #ffffff;
-      border: 1px dashed #b9c2cf;
-      font-size: 12px;
-      color: #46505e;
-    }
-
-    .native-switch-row label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     .tactile-row {
@@ -1504,7 +1493,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.14</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.15</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -1519,60 +1508,60 @@
     </section>
 
     <nav class="toolbar-row" aria-label="快捷工具列">
-      <button type="button" class="tb-btn" data-panel="MENU" aria-label="功能選單">≡</button>
-      <button type="button" class="tb-btn tb-primary" data-panel="HIST" aria-label="歷史紀錄">HIST</button>
-      <button type="button" class="tb-btn" data-panel="CONST" aria-label="科學常數">π</button>
-      <button type="button" class="tb-btn" data-panel="CONV" aria-label="單位換算">⇄</button>
-      <button type="button" class="tb-btn" data-panel="SOLVE" aria-label="方程求解">ƒx</button>
-      <button type="button" class="tb-btn" data-panel="STAT" aria-label="統計分析">Σ</button>
-      <button type="button" id="tbAngle" class="tb-btn tb-deg" data-action="cycle-angle" aria-label="切換角度單位">DEG</button>
-      <button type="button" id="tbFrac" class="tb-btn tb-frac" data-action="toggle-sd" aria-label="分數小數切換">0.5</button>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn" data-panel="MENU" aria-label="功能選單">≡</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn tb-primary" data-panel="HIST" aria-label="歷史紀錄">HIST</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn" data-panel="CONST" aria-label="科學常數">π</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn" data-panel="CONV" aria-label="單位換算">⇄</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn" data-panel="SOLVE" aria-label="方程求解">ƒx</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" class="tb-btn" data-panel="STAT" aria-label="統計分析">Σ</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" id="tbAngle" class="tb-btn tb-deg" data-action="cycle-angle" aria-label="切換角度單位">DEG</label>
+      <label for="iosHapticSwitch" role="button" tabindex="0" id="tbFrac" class="tb-btn tb-frac" data-action="toggle-sd" aria-label="分數小數切換">0.5</label>
     </nav>
 
     <section class="top-cluster" aria-label="模式與方向鍵">
       <div class="key-cell" style="grid-column:1;grid-row:1;">
         <div class="key-labels"></div>
-        <button type="button" id="btnShift" class="key-btn key-shift">SHIFT</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnShift" class="key-btn key-shift">SHIFT</label>
       </div>
       <div class="key-cell" style="grid-column:2;grid-row:1;">
         <div class="key-labels"></div>
-        <button type="button" id="btnAlpha" class="key-btn key-alpha">ALPHA</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnAlpha" class="key-btn key-alpha">ALPHA</label>
       </div>
 
       <div class="tc-dpad-slot">
         <div class="dpad" role="group" aria-label="四方向鍵">
-          <button type="button" class="dpad-btn dpad-up" data-action="nav-up" aria-label="上一筆紀錄">▲</button>
-          <button type="button" class="dpad-btn dpad-left" data-action="nav-left" aria-label="游標左移">◀</button>
+          <label for="iosHapticSwitch" role="button" tabindex="0" class="dpad-btn dpad-up" data-action="nav-up" aria-label="上一筆紀錄">▲</label>
+          <label for="iosHapticSwitch" role="button" tabindex="0" class="dpad-btn dpad-left" data-action="nav-left" aria-label="游標左移">◀</label>
           <div class="dpad-center" aria-hidden="true"></div>
-          <button type="button" class="dpad-btn dpad-right" data-action="nav-right" aria-label="游標右移">▶</button>
-          <button type="button" class="dpad-btn dpad-down" data-action="nav-down" aria-label="下一筆紀錄">▼</button>
+          <label for="iosHapticSwitch" role="button" tabindex="0" class="dpad-btn dpad-right" data-action="nav-right" aria-label="游標右移">▶</label>
+          <label for="iosHapticSwitch" role="button" tabindex="0" class="dpad-btn dpad-down" data-action="nav-down" aria-label="下一筆紀錄">▼</label>
         </div>
       </div>
 
       <div class="key-cell" style="grid-column:4;grid-row:1;">
         <div class="key-labels"></div>
-        <button type="button" class="key-btn key-pill key-top" data-action="cycle-angle">MODE</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" class="key-btn key-pill key-top" data-action="cycle-angle">MODE</label>
       </div>
       <div class="key-cell" style="grid-column:5;grid-row:1;">
         <div class="key-labels"></div>
-        <button type="button" class="key-btn key-pill key-top" data-panel="MENU" aria-label="進階功能">»</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" class="key-btn key-pill key-top" data-panel="MENU" aria-label="進階功能">»</label>
       </div>
 
       <div class="key-cell" style="grid-column:1;grid-row:2;">
         <div class="key-labels"><span class="s">SOLVE</span><span class="s">=</span></div>
-        <button type="button" id="btnCalc" class="key-btn key-pill key-top">CALC</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnCalc" class="key-btn key-pill key-top">CALC</label>
       </div>
       <div class="key-cell" style="grid-column:2;grid-row:2;">
         <div class="key-labels"><span class="s">d/dx</span><span class="a">;</span></div>
-        <button type="button" id="btnInt" class="key-btn key-pill key-top">∫dx</button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnInt" class="key-btn key-pill key-top">∫dx</label>
       </div>
       <div class="key-cell" style="grid-column:4;grid-row:2;">
         <div class="key-labels"><span class="s lbl-inline"><span class="lbl-box"></span>!</span><span class="a">&gt;&lt;=</span></div>
-        <button type="button" id="btnInv" class="key-btn key-pill key-top"><span class="sym-inline"><span class="sym-box"></span><span class="sym-sup">-1</span></span></button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnInv" class="key-btn key-pill key-top"><span class="sym-inline"><span class="sym-box"></span><span class="sym-sup">-1</span></span></label>
       </div>
       <div class="key-cell" style="grid-column:5;grid-row:2;">
         <div class="key-labels"><span class="s">Σ</span><span class="a">Π</span></div>
-        <button type="button" id="btnLogBase" class="key-btn key-pill key-top"><span class="sym-inline">Log<span class="sym-sub"><span class="sym-box-sm"></span></span><span class="sym-box" style="margin-left:2px;"></span></span></button>
+        <label for="iosHapticSwitch" role="button" tabindex="0" id="btnLogBase" class="key-btn key-pill key-top"><span class="sym-inline">Log<span class="sym-sub"><span class="sym-box-sm"></span></span><span class="sym-box" style="margin-left:2px;"></span></span></label>
       </div>
     </section>
 
@@ -3760,20 +3749,8 @@
 
         tactileRow.append(
           makeToggle("按鍵音效", "soundOn", () => playKeySound("eq")),
-          makeToggle("震動回饋（實驗）", "hapticOn", () => triggerHaptic()),
+          makeToggle("震動回饋", "hapticOn", () => triggerHaptic()),
         );
-
-        const nativeTestRow = document.createElement("div");
-        nativeTestRow.className = "native-switch-row";
-        const ntLabel = document.createElement("label");
-        ntLabel.textContent = "iOS 原生 Switch 震動測試";
-        const ntSwitch = document.createElement("input");
-        ntSwitch.type = "checkbox";
-        ntSwitch.setAttribute("switch", "");
-        ntLabel.appendChild(ntSwitch);
-        const ntHint = document.createElement("span");
-        ntHint.textContent = "直接手撥";
-        nativeTestRow.append(ntLabel, ntHint);
 
         const grid = document.createElement("div");
         grid.className = "menu-grid";
@@ -3809,7 +3786,7 @@
           dispBtn.textContent = `切換顯示格式（目前 ${state.dispMode}）`;
         });
         dispRow.appendChild(dispBtn);
-        drawerBody.append(tactileRow, nativeTestRow, grid, dispRow);
+        drawerBody.append(tactileRow, grid, dispRow);
       }
 
       function renderFormatPanel() {
@@ -4718,6 +4695,13 @@
         };
         window.addEventListener("pointerup", releaseActive);
         window.addEventListener("pointercancel", releaseActive);
+        calcShellEl.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          const lbl = e.target.closest('label[role="button"][for="iosHapticSwitch"]');
+          if (!lbl) return;
+          e.preventDefault();
+          lbl.click();
+        });
       }
 
       buildKeypad();
