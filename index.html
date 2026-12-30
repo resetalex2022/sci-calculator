@@ -691,6 +691,11 @@
       transition: transform 0.04s ease, box-shadow 0.04s ease;
       position: relative;
       letter-spacing: -0.01em;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
     }
 
     .key-btn:active,
@@ -716,7 +721,6 @@
       width: 44px;
       height: 24px;
       opacity: 0.001;
-      pointer-events: none;
       z-index: 1;
       overflow: hidden;
     }
@@ -1500,7 +1504,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.13</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.14</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -3475,8 +3479,10 @@
             labels.appendChild(aSpan);
           }
 
-          const btn = document.createElement("button");
-          btn.type = "button";
+          const btn = document.createElement("label");
+          btn.htmlFor = "iosHapticSwitch";
+          btn.setAttribute("role", "button");
+          btn.tabIndex = 0;
           btn.className = `key-btn ${btnCls}`;
           if (def.aria) btn.setAttribute("aria-label", def.aria);
           if (def.html) btn.innerHTML = def.html;
@@ -3743,6 +3749,9 @@
             state[key] = !state[key];
             btn.classList.toggle("is-on", state[key]);
             pill.textContent = state[key] ? "開" : "關";
+            if (key === "hapticOn" && iosHapticSwitch) {
+              iosHapticSwitch.disabled = !state.hapticOn;
+            }
             saveState();
             if (state[key] && onEnable) onEnable();
           });
@@ -4578,9 +4587,12 @@
 
       // --- Tactile Feedback: visual press + Web Audio click + optional haptic ---
       let audioCtx = null;
-      const iosHapticLabel = document.getElementById("iosHapticLabel");
+      const iosHapticSwitch = document.getElementById("iosHapticSwitch");
       const dpadEl = document.querySelector(".dpad");
       const calcShellEl = document.querySelector(".calc-shell");
+      if (iosHapticSwitch) {
+        iosHapticSwitch.disabled = !state.hapticOn;
+      }
 
       function playKeySound(kind = "key") {
         if (!state.soundOn) return;
@@ -4643,11 +4655,6 @@
           }
         } catch {
           // Ignore unsupported vibrate
-        }
-        try {
-          if (iosHapticLabel) iosHapticLabel.click();
-        } catch {
-          // Ignore unsupported iOS switch haptic
         }
       }
 
