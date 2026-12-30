@@ -490,9 +490,11 @@
       padding: 0 4px;
     }
 
-    .tb-btn:active {
-      transform: translateY(1px);
-      box-shadow: none;
+    .tb-btn:active,
+    .tb-btn.is-pressed {
+      transform: translateY(1.5px) scale(0.95);
+      box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.14);
+      filter: brightness(0.94);
     }
 
     .tb-btn.tb-primary {
@@ -569,9 +571,30 @@
       line-height: 1;
     }
 
-    .dpad-btn:active {
-      background: rgba(42, 111, 209, 0.12);
-      color: #1f2328;
+    .dpad-btn:active,
+    .dpad-btn.is-pressed {
+      background: rgba(42, 111, 209, 0.18);
+      color: #16181c;
+    }
+
+    .dpad {
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .dpad.tilt-up {
+      transform: perspective(180px) rotateX(8deg) translateY(-0.5px);
+    }
+
+    .dpad.tilt-down {
+      transform: perspective(180px) rotateX(-8deg) translateY(0.5px);
+    }
+
+    .dpad.tilt-left {
+      transform: perspective(180px) rotateY(-8deg) translateX(-0.5px);
+    }
+
+    .dpad.tilt-right {
+      transform: perspective(180px) rotateY(8deg) translateX(0.5px);
     }
 
     .dpad-up {
@@ -670,8 +693,71 @@
       letter-spacing: -0.01em;
     }
 
-    .key-btn:active {
-      transform: translateY(1.5px);
+    .key-btn:active,
+    .key-btn.is-pressed {
+      transform: translateY(2px) scale(0.96);
+      filter: brightness(0.94);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16),
+        0 0.5px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .key-op.is-pressed,
+    .key-mag.is-pressed,
+    .key-shift.is-pressed,
+    .key-alpha.is-pressed {
+      filter: brightness(0.9);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.28);
+    }
+
+    .ios-haptic-wrap {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .tactile-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tactile-toggle {
+      flex: 1 1 140px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid #d5dbe4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1f2328;
+    }
+
+    .tactile-toggle.is-on {
+      border-color: var(--alpha);
+      background: #f3f7ff;
+    }
+
+    .tactile-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #dfe4ec;
+      color: #4b5563;
+    }
+
+    .tactile-toggle.is-on .tactile-pill {
+      background: var(--alpha);
+      color: #ffffff;
     }
 
     .top-cluster .key-btn {
@@ -1392,7 +1478,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.11</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.12</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -1475,6 +1561,11 @@
         </div>
         <div id="drawerBody" class="drawer-body"></div>
       </div>
+    </div>
+
+    <div class="ios-haptic-wrap" aria-hidden="true">
+      <input id="iosHapticSwitch" type="checkbox" switch tabindex="-1" />
+      <label id="iosHapticLabel" for="iosHapticSwitch"></label>
     </div>
   </main>
 
@@ -1586,6 +1677,8 @@
         angleMode: "DEG",
         dispMode: "NORM",
         fixDigits: 11,
+        soundOn: true,
+        hapticOn: false,
         mem: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 },
         history: [],
         cmplx: { a1: "3", b1: "4", a2: "1", b2: "-2", op: "add", result: "" },
@@ -3611,6 +3704,34 @@
       }
 
       function renderMenuPanel() {
+        const tactileRow = document.createElement("div");
+        tactileRow.className = "tactile-row";
+
+        const makeToggle = (label, key, onEnable) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `tactile-toggle${state[key] ? " is-on" : ""}`;
+          const nameEl = document.createElement("span");
+          nameEl.textContent = label;
+          const pill = document.createElement("span");
+          pill.className = "tactile-pill";
+          pill.textContent = state[key] ? "開" : "關";
+          btn.append(nameEl, pill);
+          btn.addEventListener("click", () => {
+            state[key] = !state[key];
+            btn.classList.toggle("is-on", state[key]);
+            pill.textContent = state[key] ? "開" : "關";
+            saveState();
+            if (state[key] && onEnable) onEnable();
+          });
+          return btn;
+        };
+
+        tactileRow.append(
+          makeToggle("按鍵音效", "soundOn", () => playKeySound("eq")),
+          makeToggle("震動回饋（實驗）", "hapticOn", () => triggerHaptic()),
+        );
+
         const grid = document.createElement("div");
         grid.className = "menu-grid";
         [
@@ -3645,7 +3766,7 @@
           dispBtn.textContent = `切換顯示格式（目前 ${state.dispMode}）`;
         });
         dispRow.appendChild(dispBtn);
-        drawerBody.append(grid, dispRow);
+        drawerBody.append(tactileRow, grid, dispRow);
       }
 
       function renderFormatPanel() {
@@ -4419,6 +4540,139 @@
 
         card.append(makeRow("A", "a"), makeRow("B", "b"), ops);
         drawerBody.append(card, out);
+      }
+
+      // --- Tactile Feedback: visual press + Web Audio click + optional haptic ---
+      let audioCtx = null;
+      const iosHapticLabel = document.getElementById("iosHapticLabel");
+      const dpadEl = document.querySelector(".dpad");
+      const calcShellEl = document.querySelector(".calc-shell");
+
+      function playKeySound(kind = "key") {
+        if (!state.soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          let startFreq = 1150;
+          let endFreq = 460;
+          let dur = 0.018;
+          let peak = 0.055;
+
+          if (kind === "op") {
+            startFreq = 860;
+            endFreq = 320;
+            dur = 0.02;
+          } else if (kind === "eq") {
+            startFreq = 720;
+            endFreq = 260;
+            dur = 0.028;
+            peak = 0.075;
+          } else if (kind === "mag") {
+            startFreq = 1480;
+            endFreq = 600;
+            dur = 0.018;
+          } else if (kind === "dpad") {
+            startFreq = 980;
+            endFreq = 620;
+            dur = 0.012;
+            peak = 0.04;
+          }
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.005);
+        } catch {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      function triggerHaptic() {
+        if (!state.hapticOn) return;
+        try {
+          if (typeof navigator.vibrate === "function") {
+            navigator.vibrate(8);
+          }
+        } catch {
+          // Ignore unsupported vibrate
+        }
+        try {
+          if (iosHapticLabel) iosHapticLabel.click();
+        } catch {
+          // Ignore unsupported iOS switch haptic
+        }
+      }
+
+      function getSoundKind(btn) {
+        if (btn.classList.contains("dpad-btn")) return "dpad";
+        if (btn.classList.contains("key-mag")) return "mag";
+        if (btn.classList.contains("key-op")) {
+          return btn.textContent.trim() === "=" ? "eq" : "op";
+        }
+        return "key";
+      }
+
+      function getDpadTiltClass(btn) {
+        if (btn.classList.contains("dpad-up")) return "tilt-up";
+        if (btn.classList.contains("dpad-down")) return "tilt-down";
+        if (btn.classList.contains("dpad-left")) return "tilt-left";
+        if (btn.classList.contains("dpad-right")) return "tilt-right";
+        return "";
+      }
+
+      const pressTimers = new WeakMap();
+      function pressVisual(btn) {
+        const prevTimer = pressTimers.get(btn);
+        if (prevTimer) clearTimeout(prevTimer);
+        btn.classList.add("is-pressed");
+        const tilt = getDpadTiltClass(btn);
+        if (tilt && dpadEl) dpadEl.classList.add(tilt);
+        btn.dataset.pressAt = String(Date.now());
+      }
+
+      function releaseVisual(btn) {
+        const pressedAt = Number(btn.dataset.pressAt || 0);
+        const remain = Math.max(0, 75 - (Date.now() - pressedAt));
+        const tilt = getDpadTiltClass(btn);
+        const timer = setTimeout(() => {
+          btn.classList.remove("is-pressed");
+          if (tilt && dpadEl) dpadEl.classList.remove(tilt);
+          pressTimers.delete(btn);
+        }, remain);
+        pressTimers.set(btn, timer);
+      }
+
+      if (calcShellEl) {
+        let activeBtn = null;
+        calcShellEl.addEventListener("pointerdown", (e) => {
+          const btn = e.target.closest(".key-btn, .tb-btn, .dpad-btn");
+          if (!btn) return;
+          activeBtn = btn;
+          pressVisual(btn);
+          playKeySound(getSoundKind(btn));
+          triggerHaptic();
+        });
+        const releaseActive = () => {
+          if (!activeBtn) return;
+          releaseVisual(activeBtn);
+          activeBtn = null;
+        };
+        window.addEventListener("pointerup", releaseActive);
+        window.addEventListener("pointercancel", releaseActive);
       }
 
       buildKeypad();
