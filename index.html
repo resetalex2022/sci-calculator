@@ -711,13 +711,35 @@
 
     .ios-haptic-wrap {
       position: fixed;
-      left: -9999px;
-      top: 0;
-      width: 1px;
-      height: 1px;
-      opacity: 0.01;
+      right: 2px;
+      bottom: 2px;
+      width: 44px;
+      height: 24px;
+      opacity: 0.001;
       pointer-events: none;
+      z-index: 1;
       overflow: hidden;
+    }
+
+    .native-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px dashed #b9c2cf;
+      font-size: 12px;
+      color: #46505e;
+    }
+
+    .native-switch-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .tactile-row {
@@ -1478,7 +1500,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.12</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.13</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -3732,6 +3754,18 @@
           makeToggle("震動回饋（實驗）", "hapticOn", () => triggerHaptic()),
         );
 
+        const nativeTestRow = document.createElement("div");
+        nativeTestRow.className = "native-switch-row";
+        const ntLabel = document.createElement("label");
+        ntLabel.textContent = "iOS 原生 Switch 震動測試";
+        const ntSwitch = document.createElement("input");
+        ntSwitch.type = "checkbox";
+        ntSwitch.setAttribute("switch", "");
+        ntLabel.appendChild(ntSwitch);
+        const ntHint = document.createElement("span");
+        ntHint.textContent = "直接手撥";
+        nativeTestRow.append(ntLabel, ntHint);
+
         const grid = document.createElement("div");
         grid.className = "menu-grid";
         [
@@ -3766,7 +3800,7 @@
           dispBtn.textContent = `切換顯示格式（目前 ${state.dispMode}）`;
         });
         dispRow.appendChild(dispBtn);
-        drawerBody.append(tactileRow, grid, dispRow);
+        drawerBody.append(tactileRow, nativeTestRow, grid, dispRow);
       }
 
       function renderFormatPanel() {
@@ -4664,6 +4698,10 @@
           activeBtn = btn;
           pressVisual(btn);
           playKeySound(getSoundKind(btn));
+        });
+        calcShellEl.addEventListener("click", (e) => {
+          const btn = e.target.closest(".key-btn, .tb-btn, .dpad-btn");
+          if (!btn) return;
           triggerHaptic();
         });
         const releaseActive = () => {
