@@ -229,6 +229,19 @@
       display: inline-block;
     }
 
+    .expr-ch.expr-gap {
+      margin-left: 0.22em;
+    }
+
+    .expr-ch.expr-op {
+      padding: 0 0.14em;
+    }
+
+    .num-gap {
+      display: inline-block;
+      width: 0.2em;
+    }
+
     .lcd-expr::-webkit-scrollbar {
       display: none;
     }
@@ -424,13 +437,18 @@
       font-weight: 500;
       line-height: 1.1;
       text-align: right;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-x: auto;
+      overflow-y: hidden;
       white-space: nowrap;
       flex: 1 1 auto;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       color: #16181c;
+      scrollbar-width: none;
+    }
+
+    .lcd-result::-webkit-scrollbar {
+      display: none;
     }
 
     .lcd-result.error {
@@ -1493,7 +1511,7 @@
         <span id="flagMem" class="flag">M</span>
         <span id="flagDisp" class="flag active">NORM-11</span>
         <span class="flag active">MATH</span>
-        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.15</span>
+        <span id="flagCacheVer" class="flag" style="opacity:0.75;">v1.2.16</span>
       </div>
       <span id="flagHistIdx" class="status-right">HIST 0</span>
     </header>
@@ -1694,6 +1712,7 @@
         fixDigits: 11,
         soundOn: true,
         hapticOn: false,
+        groupMode: "space",
         mem: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 },
         history: [],
         cmplx: { a1: "3", b1: "4", a2: "1", b2: "-2", op: "add", result: "" },
@@ -2323,9 +2342,114 @@
         return String(Number(clean.toPrecision(sig)));
       }
 
+      function groupNumberString(raw, mode) {
+        if (!mode || mode === "off") return raw;
+        const m = String(raw).match(/^([−+-]?)(\d+)(?:\.(\d+))?(.*)$/);
+        if (!m) return raw;
+        const [, sign, intPart, decPart, tail] = m;
+        const sep = mode === "comma" ? "," : "\u2009";
+        const gInt = intPart.length > 3 ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : intPart;
+        if (decPart === undefined) return `${sign}${gInt}${tail}`;
+        const gDec =
+          mode === "space" && decPart.length > 3
+            ? decPart.replace(/(\d{3})(?=\d)/g, `$1\u2009`)
+            : decPart;
+        return `${sign}${gInt}.${gDec}${tail}`;
+      }
+
+      function computeExprGapIndices(expr) {
+        const gaps = new Set();
+        if (state.groupMode === "off") return gaps;
+        let i = 0;
+        while (i < expr.length) {
+          if (!/[\d.]/.test(expr[i])) {
+            i += 1;
+            continue;
+          }
+          const start = i;
+          let dotIdx = -1;
+          while (i < expr.length && /[\d.]/.test(expr[i])) {
+            if (expr[i] === "." && dotIdx === -1) dotIdx = i;
+            i += 1;
+          }
+          const intEnd = dotIdx === -1 ? i : dotIdx;
+          const intLen = intEnd - start;
+          if (intLen > 3) {
+            for (let p = intEnd - 3; p > start; p -= 3) {
+              gaps.add(p);
+            }
+          }
+          if (dotIdx !== -1 && state.groupMode === "space") {
+            const decStart = dotIdx + 1;
+            const decLen = i - decStart;
+            if (decLen > 3) {
+              for (let p = decStart + 3; p < i; p += 3) {
+                gaps.add(p);
+              }
+            }
+          }
+        }
+        return gaps;
+      }
+
+      function autoFitResultFont() {
+        lcdResultEl.style.fontSize = "";
+        if (!lcdResultEl.textContent && !lcdResultEl.children.length) return;
+        if (lcdResultEl.classList.contains("error")) return;
+        const maxW = lcdResultEl.clientWidth;
+        if (maxW <= 0) return;
+        let size = parseFloat(window.getComputedStyle(lcdResultEl).fontSize) || 32;
+        const minSize = 19;
+        while (lcdResultEl.scrollWidth > maxW + 1 && size > minSize) {
+          size -= 1.5;
+          lcdResultEl.style.fontSize = `${Math.max(minSize, size)}px`;
+        }
+      }
+
+      function appendGroupedText(parent, raw, mode) {
+        if (!mode || mode === "off") {
+          parent.appendChild(document.createTextNode(raw));
+          return;
+        }
+        const m = String(raw).match(/^([−+-]?)(\d+)(?:\.(\d+))?(.*)$/);
+        if (!m) {
+          parent.appendChild(document.createTextNode(raw));
+          return;
+        }
+        const [, sign, intPart, decPart, tail] = m;
+        if (mode === "comma") {
+          const gInt = intPart.length > 3 ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : intPart;
+          const out = decPart === undefined ? `${sign}${gInt}${tail}` : `${sign}${gInt}.${decPart}${tail}`;
+          parent.appendChild(document.createTextNode(out));
+          return;
+        }
+        if (sign) parent.appendChild(document.createTextNode(sign));
+        for (let i = 0; i < intPart.length; i += 1) {
+          if (i > 0 && (intPart.length - i) % 3 === 0) {
+            const gap = document.createElement("span");
+            gap.className = "num-gap";
+            parent.appendChild(gap);
+          }
+          parent.appendChild(document.createTextNode(intPart[i]));
+        }
+        if (decPart !== undefined) {
+          parent.appendChild(document.createTextNode("."));
+          for (let i = 0; i < decPart.length; i += 1) {
+            if (i > 0 && i % 3 === 0) {
+              const gap = document.createElement("span");
+              gap.className = "num-gap";
+              parent.appendChild(gap);
+            }
+            parent.appendChild(document.createTextNode(decPart[i]));
+          }
+        }
+        if (tail) parent.appendChild(document.createTextNode(tail));
+      }
+
       function makeFormattedResultEl(n, mode, digits) {
         const span = document.createElement("span");
         span.className = "sym-inline";
+        const gm = state.groupMode || "space";
         if (n === COMPLEX_INF_MARKER) {
           span.appendChild(makeComplexInfEl());
           return span;
@@ -2338,21 +2462,23 @@
           const clean = Math.abs(n) < 1e-12 ? 0 : n;
           const p = formatEngParts(clean, digits, mode);
           if (mode === "SI" && p.prefix !== null) {
-            span.textContent = `${p.mantissa}${p.prefix}`;
+            appendGroupedText(span, p.mantissa, gm);
+            span.appendChild(document.createTextNode(p.prefix));
             return span;
           }
           if (p.exp === 0) {
-            span.textContent = p.mantissa;
+            appendGroupedText(span, p.mantissa, gm);
             return span;
           }
-          span.appendChild(document.createTextNode(`${p.mantissa}×10`));
+          appendGroupedText(span, p.mantissa, gm);
+          span.appendChild(document.createTextNode("×10"));
           const sup = document.createElement("span");
           sup.className = "math-sup";
           sup.textContent = String(p.exp);
           span.appendChild(sup);
           return span;
         }
-        span.textContent = formatNumberWithMode(n, mode, digits);
+        appendGroupedText(span, formatNumberWithMode(n, mode, digits), gm);
         return span;
       }
 
@@ -2882,7 +3008,10 @@
           }
 
           const chSpan = document.createElement("span");
-          chSpan.className = "expr-ch";
+          let cls = "expr-ch";
+          if (exprGaps && exprGaps.has(i)) cls += " expr-gap";
+          if ("+−×÷".includes(expr[i])) cls += " expr-op";
+          chSpan.className = cls;
           chSpan.dataset.pos = String(i);
           chSpan.textContent = expr[i];
           frag.appendChild(chSpan);
@@ -2892,6 +3021,8 @@
         maybeCursor(end);
         return frag;
       }
+
+      let exprGaps = new Set();
 
       function renderLCD() {
         flagShiftEl.classList.toggle("active", shiftOn);
@@ -2909,6 +3040,7 @@
         btnAlpha.classList.toggle("is-on", alphaOn);
 
         const expr = state.expr;
+        exprGaps = computeExprGapIndices(expr);
         const c = Math.max(0, Math.min(state.cursor, expr.length));
         lcdExprEl.textContent = "";
         const cursorState = { placed: false };
@@ -2941,6 +3073,7 @@
               ? "LIVE"
               : "DEC";
         }
+        autoFitResultFont();
       }
 
       function autoCloseParens(raw) {
@@ -3751,6 +3884,26 @@
           makeToggle("按鍵音效", "soundOn", () => playKeySound("eq")),
           makeToggle("震動回饋", "hapticOn", () => triggerHaptic()),
         );
+
+        const groupBtn = document.createElement("button");
+        groupBtn.type = "button";
+        groupBtn.className = `tactile-toggle${state.groupMode !== "off" ? " is-on" : ""}`;
+        const gLabels = { space: "空格", comma: "逗號", off: "關" };
+        const gName = document.createElement("span");
+        gName.textContent = "數字分群";
+        const gPill = document.createElement("span");
+        gPill.className = "tactile-pill";
+        gPill.textContent = gLabels[state.groupMode] || "空格";
+        groupBtn.append(gName, gPill);
+        groupBtn.addEventListener("click", () => {
+          const order = ["space", "comma", "off"];
+          state.groupMode = order[(order.indexOf(state.groupMode) + 1) % order.length];
+          groupBtn.classList.toggle("is-on", state.groupMode !== "off");
+          gPill.textContent = gLabels[state.groupMode];
+          saveState();
+          renderLCD();
+        });
+        tactileRow.appendChild(groupBtn);
 
         const grid = document.createElement("div");
         grid.className = "menu-grid";
